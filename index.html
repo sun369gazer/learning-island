@@ -1,0 +1,1280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Level 1 · Learning Island</title>
+<meta name="claude:search" content="Level one of a gentle 3D baby game: an endless, empty golden floor that stretches to the horizon in every direction. Tap anywhere and the baby crawls there; tap the baby for a burst of magic sparkles. Like an open sandbox or dream world.">
+<style>
+/* VOICE: calm, dreamlike, wide open
+   IDEA: a golden plane with no edges, fading into warm haze — a blank world to begin in
+   PICTURE: the full-screen 3D floor and the baby; UI is two pills and a level badge
+   COLOUR and TYPE: polished gold, warm ivory haze, deep amber accents; rounded system type
+   LAYOUT: canvas fills the screen, badge + hint on top, buttons bottom */
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#bfe6ff;font-family:ui-rounded,"SF Pro Rounded",system-ui,sans-serif;color:#4a3410}
+canvas{display:block;touch-action:none}
+.top{position:fixed;top:max(12px,env(safe-area-inset-top));left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
+.badge{background:#4a3410;color:#ffd770;border-radius:999px;padding:6px 14px;font-size:14px;font-weight:700;letter-spacing:.02em}
+.hint{background:#fff8e8e6;border-radius:999px;padding:10px 18px;font-size:16px;font-weight:600;box-shadow:0 4px 14px #0002;transition:opacity .6s;white-space:nowrap}
+.bar{position:fixed;bottom:max(16px,env(safe-area-inset-bottom));left:0;right:0;display:flex;justify-content:center;gap:12px;flex-wrap:wrap;padding:0 12px}
+.bar button,.bar a{font:inherit;font-size:17px;font-weight:700;border:0;border-radius:999px;padding:14px 20px;min-height:50px;background:#fff8e8;color:#4a3410;box-shadow:0 5px 0 #0002;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+.bar button:active,.bar a:active{transform:translateY(3px);box-shadow:0 2px 0 #0002}
+.bar :focus-visible{outline:3px solid #b8860b;outline-offset:3px}
+.next{background:#0b2a3acc;color:#8ff3ff;border-radius:18px;padding:6px 16px;font-size:22px;font-weight:800;letter-spacing:.04em;text-shadow:0 0 10px #4fe3ff;min-height:0}
+.next:empty{display:none}
+.berries{background:#3a1340cc;color:#f3d7ff;border-radius:999px;padding:4px 12px;font-size:15px;font-weight:800}
+.berries.pop{animation:pop .4s}
+@keyframes pop{50%{transform:scale(1.35)}}
+.cast{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;pointer-events:auto;padding:0 10px}
+.cast button{font:inherit;font-size:15px;font-weight:700;border:0;border-radius:999px;padding:9px 14px;min-height:44px;background:#fff8e8;color:#4a3410;box-shadow:0 4px 0 #0002;cursor:pointer;display:inline-flex;align-items:center;gap:7px}
+.cast button i{width:12px;height:12px;border-radius:50%;background:var(--c)}
+.cast button[aria-pressed=true]{background:#4a3410;color:#ffd770;box-shadow:0 4px 0 #b8860b}
+.cast button:focus-visible{outline:3px solid #b8860b;outline-offset:3px}
+.stick{position:fixed;left:max(18px,env(safe-area-inset-left));bottom:calc(max(16px,env(safe-area-inset-bottom)) + 142px);width:130px;height:130px;border-radius:50%;background:radial-gradient(circle,#fff8e855 0 55%,#fff8e8aa 56% 100%);border:3px solid #fff8e8;box-shadow:0 6px 18px #0003;touch-action:none;z-index:3}
+.knob{position:absolute;left:50%;top:50%;width:60px;height:60px;margin:-30px 0 0 -30px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3c4,#e7b53c 60%,#a8741a);box-shadow:0 4px 10px #0004,inset 0 -3px 6px #0003;transition:transform .12s}
+.stick.on .knob{transition:none}
+.stick.cam{left:auto;right:max(18px,env(safe-area-inset-right))}
+.stick.cam .knob{background:radial-gradient(circle at 35% 30%,#e6fbff,#5cc8e6 60%,#1f7f9c)}
+.stick .lbl{position:absolute;left:0;right:0;bottom:-24px;text-align:center;font-size:13px;font-weight:800;color:#4a3410;text-shadow:0 1px 0 #fff8e8}
+.skyBtn{position:fixed;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));width:48px;height:48px;border-radius:50%;border:0;font-size:24px;background:#fff8e8;box-shadow:0 4px 0 #0002;cursor:pointer;z-index:4}
+.skyBtn:focus-visible{outline:3px solid #b8860b;outline-offset:3px}
+#loading{position:fixed;inset:0;display:grid;place-items:center;font-size:20px;font-weight:700;background:#bfe6ff;z-index:5}
+</style>
+</head>
+<body>
+<div id="loading">Growing the grass…</div>
+<button class="skyBtn" id="skyBtn" aria-label="Skip to day or night">☀️</button>
+<div class="top"><span class="badge">Level 1 · Learning Island</span><div class="cast" id="cast" role="group" aria-label="Choose a character"></div><span class="hint" id="hint">Pick a character, then tap a glowing letter</span><span class="next" id="next"></span><span class="berries" id="berries">🫐 0</span></div>
+<div class="stick" id="stick" aria-label="Joystick: drag to move"><div class="knob" id="knob"></div><span class="lbl">Move</span></div>
+<div class="stick cam" id="camStick" aria-label="Joystick: drag to look around"><div class="knob" id="camKnob"></div><span class="lbl">Look</span></div>
+<div class="bar">
+  <button id="jumpBtn">Jump ⤴</button>
+  <button id="flyBtn" aria-pressed="false">Fly 🕊</button>
+  <button id="goBtn">Next ▶</button>
+  <button id="followBtn">🎥 Above</button>
+  <a href="hill-house.html">Hill House →</a>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/environments/RoomEnvironment.js"></script>
+<script>
+{
+const BABY_FILE = 'models/mictecacihuatl.glb'; // the baby model (Mictecacihuatl.glb)
+const W = () => innerWidth, H = () => innerHeight;
+const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
+const rnd = n => Math.floor(Math.random() * n);
+
+// ---------- renderer, scene, camera ----------
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(W(), H());
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputEncoding = THREE.sRGBEncoding;
+document.body.prepend(renderer.domElement);
+
+const HAZE = 0xbfe6ff;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(HAZE);
+scene.fog = new THREE.Fog(HAZE, 22, 75);   // the floor melts into haze, so it never seems to end
+// soft reflections so the gold actually shines
+if (THREE.RoomEnvironment) {
+  const pm = new THREE.PMREMGenerator(renderer);
+  scene.environment = pm.fromScene(new THREE.RoomEnvironment(), 0.04).texture;
+}
+
+const camera = new THREE.PerspectiveCamera(50, W() / H(), 0.1, 200);
+camera.position.set(1.6, 4.4, -3.4);
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.dampingFactor = 0.08;
+controls.minDistance = 1.5; controls.maxDistance = 25;
+controls.maxPolarAngle = 1.05; // stay high enough to see over the water
+controls.target.set(0, 0.3, 0);
+
+const hemi = new THREE.HemisphereLight(0xfff6e0, 0x8a6420, 0.55); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff0d0, 0.9);
+sun.position.set(6, 12, 4); sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 1, far: 40 });
+scene.add(sun, sun.target);
+
+// ---------- day and night: the sky cycles on its own (tap the sun/moon button to skip ahead) ----------
+const DAY_LENGTH = 240;                 // seconds for a full day + night
+let dayClock = 0.30;                    // 0 = sunrise, 0.25 = noon, 0.5 = sunset, 0.75 = midnight
+const moonLight = new THREE.DirectionalLight(0x9db8ff, 0); scene.add(moonLight, moonLight.target);
+const SKY = { day: new THREE.Color(0xbfe6ff), dusk: new THREE.Color(0xffa36b), night: new THREE.Color(0x0b1233) };
+const skyCol = new THREE.Color();
+// stars
+const starGeo = new THREE.BufferGeometry(), starPos = [];
+for (let i = 0; i < 700; i++) { const u = Math.random() * 2 - 1, a = Math.random() * 6.28, r = Math.sqrt(1 - u * u); starPos.push(Math.cos(a) * r * 140, Math.abs(u) * 140 + 4, Math.sin(a) * r * 140); }
+starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPos, 3));
+const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 1.3, sizeAttenuation: false, transparent: true, opacity: 0, depthWrite: false, fog: false }));
+scene.add(stars);
+// a glowing sun and moon in the sky
+function discTex(inner, outer) { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, inner); g.addColorStop(0.35, inner); g.addColorStop(0.5, outer); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); }
+const sunDisc = new THREE.Sprite(new THREE.SpriteMaterial({ map: discTex('#fffbe6', 'rgba(255,214,120,.5)'), fog: false, depthWrite: false, transparent: true }));
+sunDisc.scale.setScalar(16); scene.add(sunDisc);
+const moonDisc = new THREE.Sprite(new THREE.SpriteMaterial({ map: discTex('#f2f5ff', 'rgba(170,190,255,.35)'), fog: false, depthWrite: false, transparent: true }));
+moonDisc.scale.setScalar(11); scene.add(moonDisc);
+// fireflies come out at night
+const FLIES = 70, flyGeo = new THREE.BufferGeometry(), flyPos = new Float32Array(FLIES * 3), flySeed = [];
+for (let i = 0; i < FLIES; i++) { flyPos[i * 3] = (Math.random() - 0.5) * 24; flyPos[i * 3 + 1] = 0.3 + Math.random() * 1.8; flyPos[i * 3 + 2] = (Math.random() - 0.5) * 24; flySeed.push(Math.random() * 6.28); }
+flyGeo.setAttribute('position', new THREE.BufferAttribute(flyPos, 3));
+let fireflies = null;   // made once the sparkle texture exists
+let nightAmt = 0;
+function updateSky(dt, ap) {
+  dayClock = (dayClock + dt / DAY_LENGTH) % 1;
+  const ang = dayClock * Math.PI * 2, elev = Math.sin(ang);            // sun height: 1 at noon, -1 at midnight
+  const day = Math.max(0, Math.min(1, (elev + 0.12) / 0.4)), dusk = Math.max(0, 1 - Math.abs(elev) / 0.28);
+  nightAmt = 1 - day;
+  // sky and fog colour: night → dusk → day
+  skyCol.copy(SKY.night).lerp(SKY.day, day).lerp(SKY.dusk, dusk * 0.55);
+  scene.background.copy(skyCol); scene.fog.color.copy(skyCol);
+  oceanMat.uniforms.fogColor.value.copy(skyCol);
+  document.body.style.background = '#' + skyCol.getHexString();
+  // sun and moon travel across the sky
+  const sx = Math.cos(ang), sy = elev;
+  sun.position.set(ap.x + sx * 10, Math.max(2, sy * 14), ap.z + 4); sun.target.position.copy(ap);
+  sun.intensity = 0.95 * day; sun.color.setHSL(0.09, 0.6 + dusk * 0.4, 0.75 - dusk * 0.15);
+  moonLight.position.set(ap.x - sx * 10, Math.max(2, -sy * 14), ap.z - 4); moonLight.target.position.copy(ap);
+  moonLight.intensity = 0.35 * nightAmt;
+  hemi.intensity = 0.18 + 0.4 * day;
+  hemi.color.setRGB(0.55 + 0.45 * day, 0.6 + 0.37 * day, 0.85 + 0.03 * day);
+  sunDisc.position.set(ap.x + sx * 120, sy * 80, ap.z + 60); sunDisc.material.opacity = Math.max(0, Math.min(1, (sy + 0.1) * 4));
+  moonDisc.position.set(ap.x - sx * 120, -sy * 80, ap.z - 60); moonDisc.material.opacity = Math.max(0, Math.min(1, (-sy + 0.1) * 4));
+  // dim the world's reflected light at night (every material keeps its daytime value to return to)
+  if ((updateSky.n = (updateSky.n || 0) + 1) % 15 === 1) {
+    const k = 0.12 + 0.88 * day;
+    scene.traverse(o => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; ms.forEach(m => { if (m.isMeshStandardMaterial) { if (m.userData.env === undefined) m.userData.env = m.envMapIntensity; m.envMapIntensity = m.userData.env * k; } }); });
+  }
+  oceanMat.uniforms.light.value = 0.22 + 0.78 * day;
+  stars.position.set(ap.x, 0, ap.z); stars.material.opacity = Math.max(0, nightAmt - 0.15);
+  if (!fireflies && typeof spriteTex !== 'undefined') { fireflies = new THREE.Points(flyGeo, new THREE.PointsMaterial({ map: spriteTex, color: 0xd8ff6a, size: 0.16, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })); scene.add(fireflies); }
+  if (fireflies) {
+    fireflies.material.opacity = nightAmt * (0.6 + Math.sin(clock.elapsedTime * 3) * 0.3);
+    const fp = flyGeo.attributes.position, tt = clock.elapsedTime;
+    for (let i = 0; i < FLIES; i++) {
+      let x = fp.getX(i), z = fp.getZ(i);
+      if (x - ap.x > 12) x -= 24; if (x - ap.x < -12) x += 24; if (z - ap.z > 12) z -= 24; if (z - ap.z < -12) z += 24;
+      fp.setXYZ(i, x + Math.sin(tt * 0.6 + flySeed[i]) * 0.01, flyPos[i * 3 + 1] + Math.sin(tt * 0.9 + flySeed[i] * 2) * 0.3, z + Math.cos(tt * 0.5 + flySeed[i]) * 0.01);
+    }
+    fp.needsUpdate = true;
+  }
+  const btn = document.getElementById('skyBtn');
+  const want = nightAmt > 0.5 ? '🌙' : '☀️'; if (btn.textContent !== want) btn.textContent = want;
+}
+
+// ---------- the endless golden floor ----------
+function grassTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 512;
+  const x = c.getContext('2d');
+  x.fillStyle = '#5cae3c'; x.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 900; i++) { x.fillStyle = `rgba(${40 + rnd(60)},${120 + rnd(70)},${30 + rnd(40)},${0.25 + Math.random() * 0.3})`; x.beginPath(); x.arc(rnd(512), rnd(512), 6 + rnd(22), 0, 7); x.fill(); }
+  // blades
+  for (let i = 0; i < 5000; i++) {
+    const px = rnd(512), py = rnd(512), h = 5 + rnd(9), lean = (Math.random() - 0.5) * 5;
+    x.strokeStyle = `rgba(${60 + rnd(90)},${150 + rnd(90)},${40 + rnd(50)},${0.5 + Math.random() * 0.5})`; x.lineWidth = 1 + Math.random();
+    x.beginPath(); x.moveTo(px, py); x.lineTo(px + lean, py - h); x.stroke();
+  }
+  // a few tiny flowers
+  for (let i = 0; i < 40; i++) { x.fillStyle = ['#fff', '#ffe066', '#ff9ec4', '#c9b6ff'][i % 4]; x.beginPath(); x.arc(rnd(512), rnd(512), 2.2, 0, 7); x.fill(); }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.encoding = THREE.sRGBEncoding; tex.anisotropy = 8;
+  return tex;
+}
+function sandTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const x = c.getContext('2d');
+  x.fillStyle = '#d6b47a'; x.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 6000; i++) { const v = rnd(50); x.fillStyle = `rgba(${170 + v},${135 + v},${85 + v},${Math.random() * 0.5})`; x.fillRect(rnd(256), rnd(256), 1 + rnd(2), 1 + rnd(2)); }
+  for (let i = 0; i < 14; i++) { x.strokeStyle = 'rgba(180,140,90,.18)'; x.lineWidth = 2; x.beginPath(); const y = rnd(256); x.moveTo(0, y); x.bezierCurveTo(80, y + 10, 170, y - 10, 256, y + 4); x.stroke(); }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.encoding = THREE.sRGBEncoding; tex.anisotropy = 8;
+  return tex;
+}
+const TILE = 1.0, TEX_TILES = 4;              // each tile is 1 unit; one texture holds 4 x 4 tiles
+const FLOOR_SIZE = 160;
+const tex = grassTexture(); tex.repeat.set(FLOOR_SIZE / (TILE * TEX_TILES), FLOOR_SIZE / (TILE * TEX_TILES));
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(FLOOR_SIZE, FLOOR_SIZE),
+  new THREE.MeshStandardMaterial({ map: tex, color: 0xffffff, metalness: 0, roughness: 0.95, envMapIntensity: 0.4 }));
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+const SNAP = TILE * TEX_TILES; // move the floor in whole-texture steps so the tiles never slide
+
+// floating golden motes drifting in the air
+const MOTES = 120, moteGeo = new THREE.BufferGeometry(), motePos = new Float32Array(MOTES * 3), moteSeed = [];
+for (let i = 0; i < MOTES; i++) { motePos[i * 3] = (Math.random() - 0.5) * 30; motePos[i * 3 + 1] = 0.3 + Math.random() * 4; motePos[i * 3 + 2] = (Math.random() - 0.5) * 30; moteSeed.push(Math.random() * 6.28); }
+moteGeo.setAttribute('position', new THREE.BufferAttribute(motePos, 3));
+function sparkleSprite() {
+  const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+  const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, '#fff'); g.addColorStop(0.3, 'rgba(255,236,170,.85)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c);
+}
+const spriteTex = sparkleSprite();
+const motes = new THREE.Points(moteGeo, new THREE.PointsMaterial({ map: spriteTex, size: 0.09, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: 0xffe9a8 }));
+scene.add(motes);
+
+// ---------- the baby ----------
+const baby = new THREE.Group(); scene.add(baby);
+let rig = null, mixer = null, spell = null, casting = false;
+const _a = V(), _b = V(), _q1 = Q(), _q2 = Q(), _q3 = Q();
+// simple stand-in until the model finishes loading
+const stand = new THREE.Mesh(new THREE.SphereGeometry(0.22, 20, 14), new THREE.MeshStandardMaterial({ color: 0xffd7e5 }));
+stand.position.y = 0.22; stand.castShadow = true; baby.add(stand);
+
+new THREE.GLTFLoader().load(BABY_FILE, gltf => {
+  const model = gltf.scene;
+  const size = new THREE.Box3().setFromObject(model).getSize(V());
+  model.scale.setScalar(1.0 / size.y);
+  const holder = new THREE.Group(); holder.add(model); baby.add(holder);
+  model.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; } });
+  const g = n => model.getObjectByName(n);
+  const bones = {
+    lUp: g('L_Upperarm'), lFo: g('L_Forearm'), lHa: g('L_Hand'), rUp: g('R_Upperarm'), rFo: g('R_Forearm'), rHa: g('R_Hand'),
+    lTh: g('L_Thigh'), lCa: g('L_Calf'), lFt: g('L_Foot'), rTh: g('R_Thigh'), rCa: g('R_Calf'), rFt: g('R_Foot'),
+    head: g('Head'), face: g('FacialBone')
+  };
+  stand.visible = false;
+  if (Object.values(bones).some(b => !b)) return;
+  const rest = []; model.traverse(o => { if (o.isBone) rest.push([o, o.quaternion.clone()]); });
+  rig = { model, holder, bones, rest };
+  if (gltf.animations && gltf.animations.length) {
+    mixer = new THREE.AnimationMixer(model);
+    spell = mixer.clipAction(gltf.animations[0]); spell.setLoop(THREE.LoopOnce, 1);
+    mixer.addEventListener('finished', () => { casting = false; spell.stop(); });
+  }
+}, undefined, () => {});
+
+function aim(bone, child, x, y, z) {
+  bone.updateWorldMatrix(true, false); child.updateWorldMatrix(false, false);
+  const cur = child.getWorldPosition(_a).sub(bone.getWorldPosition(_b)).normalize();
+  const want = V().set(x, y, z).normalize().applyQuaternion(baby.getWorldQuaternion(_q3));
+  _q1.setFromUnitVectors(cur, want);
+  const wq = bone.getWorldQuaternion(_q2).premultiply(_q1);
+  bone.quaternion.copy(bone.parent.getWorldQuaternion(Q()).invert().multiply(wq));
+  bone.updateWorldMatrix(false, true);
+}
+function poseFly(t) {
+  // stretched out flat like a superhero: arms reaching forward, legs straight back
+  const { bones: b, rest, holder } = rig;
+  rest.forEach(([bone, q]) => bone.quaternion.copy(q));
+  holder.rotation.set(Math.PI / 2, 0, 0); holder.position.set(0, 0.32, -0.45);
+  baby.updateMatrixWorld(true);
+  const f = Math.sin(t * 3) * 0.08, k = Math.sin(t * 3 + 1.2) * 0.12;
+  aim(b.lUp, b.lFo, 0.18, 0.12 + f, 1); aim(b.lFo, b.lHa, 0.1, 0.15 + f, 1);
+  aim(b.rUp, b.rFo, -0.18, 0.12 - f, 1); aim(b.rFo, b.rHa, -0.1, 0.15 - f, 1);
+  aim(b.lTh, b.lCa, 0.06, k, -1); aim(b.lCa, b.lFt, 0.05, 0.12 + k, -1);
+  aim(b.rTh, b.rCa, -0.06, -k, -1); aim(b.rCa, b.rFt, -0.05, 0.12 - k, -1);
+  aim(b.head, b.face, 0, 0.7, 1);
+}
+function poseCrawl(phase, moving) {
+  const { bones: b, rest, holder } = rig;
+  rest.forEach(([bone, q]) => bone.quaternion.copy(q));
+  holder.rotation.set(Math.PI / 2 - 0.12, 0, 0); holder.position.set(0, 0.3, -0.05);
+  baby.updateMatrixWorld(true);
+  const s1 = moving ? Math.sin(phase) : 0, s2 = moving ? Math.sin(phase + Math.PI) : 0;
+  const l1 = moving ? Math.max(0, Math.cos(phase)) * 0.06 : 0, l2 = moving ? Math.max(0, -Math.cos(phase)) * 0.06 : 0;
+  aim(b.lUp, b.lFo, 0, -1, 0.1 + 0.4 * s1); aim(b.lFo, b.lHa, 0, -1, 0.15 + 0.4 * s1);
+  aim(b.rUp, b.rFo, 0, -1, 0.1 + 0.4 * s2); aim(b.rFo, b.rHa, 0, -1, 0.15 + 0.4 * s2);
+  aim(b.lTh, b.lCa, 0, -1, 0.25 + 0.35 * s2); aim(b.lCa, b.lFt, 0, -0.1 + l2, -1);
+  aim(b.rTh, b.rCa, 0, -1, 0.25 + 0.35 * s1); aim(b.rCa, b.rFt, 0, -0.1 + l1, -1);
+  aim(b.head, b.face, 0, 0.55, 1);
+  rig.model.updateMatrixWorld(true);
+  const ys = [b.lHa, b.rHa, b.lCa, b.rCa].map(o => o.getWorldPosition(_a).y);
+  holder.position.y += baby.position.y + 0.035 - Math.min(...ys);
+}
+const burst = [];
+function castSpell() {
+  if (!rig || !spell || casting) return;
+  casting = true; babyChar.path = [];
+  rig.rest.forEach(([bone, q]) => bone.quaternion.copy(q));
+  rig.holder.rotation.set(0, 0, 0); rig.holder.position.set(0, 0, 0);
+  spell.reset().play();
+  for (let i = 0; i < 46; i++) {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: spriteTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    sp.material.color.setHSL(0.08 + Math.random() * 0.85, 0.9, 0.75);
+    sp.scale.setScalar(0.05 + Math.random() * 0.07);
+    sp.position.copy(baby.position).add(V().set(0, 0.5, 0));
+    sp.userData = { v: V().set((Math.random() - 0.5) * 1.8, 0.6 + Math.random() * 1.5, (Math.random() - 0.5) * 1.8), life: 1.6 + Math.random() };
+    scene.add(sp); burst.push(sp);
+  }
+}
+
+// ---------- hologram alphabet trail ----------
+const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+function letterTexture(L, lit) {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 320; const x = c.getContext('2d');
+  const main = lit ? '#fff1c2' : '#7df2ff', glow = lit ? '#ff9f1c' : '#00b8e6';
+  x.font = '800 200px ui-rounded, "Arial Rounded MT Bold", Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.shadowColor = glow; x.shadowBlur = 34; x.fillStyle = main;
+  for (let i = 0; i < 3; i++) x.fillText(L, 128, 140);
+  x.shadowBlur = 0; x.lineWidth = 7; x.strokeStyle = lit ? '#7a3d00' : '#034a5e'; x.strokeText(L, 128, 140); x.fillText(L, 128, 140);
+  x.font = '700 64px ui-rounded, Arial, sans-serif'; x.lineWidth = 5; x.strokeText(L.toLowerCase(), 128, 280); x.fillText(L.toLowerCase(), 128, 280);
+  // hologram scan lines
+  x.globalCompositeOperation = 'destination-out'; x.globalAlpha = 0.35;
+  for (let y = 0; y < 320; y += 6) x.fillRect(0, y, 256, 2);
+  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return t;
+}
+const trailPts = ABC.map((_, i) => V().set(Math.sin(i * 0.55) * 2.4 + Math.sin(i * 0.21) * 1.2, 0, 3.6 + i * 1.7));
+const letters = ABC.map((L, i) => {
+  const g = new THREE.Group(); g.position.copy(trailPts[i]);
+  const mat = new THREE.SpriteMaterial({ map: letterTexture(L, false), transparent: true, depthWrite: false });
+  const sp = new THREE.Sprite(mat); sp.scale.set(0.62, 0.78, 1); sp.position.y = 0.95; g.add(sp);
+  // projector disc + light cone under each letter
+  const disc = new THREE.Mesh(new THREE.RingGeometry(0.16, 0.26, 32), new THREE.MeshBasicMaterial({ color: 0x18c8f0, transparent: true, opacity: 0.9, depthWrite: false }));
+  disc.rotation.x = -Math.PI / 2; disc.position.y = 0.012; g.add(disc);
+  const cone = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.18, 0.9, 24, 1, true), new THREE.MeshBasicMaterial({ color: 0x18c8f0, transparent: true, opacity: 0.12, depthWrite: false, side: THREE.DoubleSide }));
+  cone.position.y = 0.46; g.add(cone);
+  scene.add(g);
+  return { L, g, sp, disc, cone, mat, done: false, litTex: null, seed: Math.random() * 6.28 };
+});
+// glowing dotted path joining the letters
+{
+  const pts = [];
+  const curve = new THREE.CatmullRomCurve3([V().set(0, 0, 0), ...trailPts]);
+  const N = 420; for (let i = 0; i <= N; i++) { const p = curve.getPoint(i / N); pts.push(p.x, 0.02, p.z); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+  scene.add(new THREE.Points(g, new THREE.PointsMaterial({ map: spriteTex, size: 0.07, color: 0x6ff0ff, transparent: true, opacity: 0.75, depthWrite: false, blending: THREE.AdditiveBlending })));
+}
+
+// ---------- a round plaza in the middle, with two water-walled paths: ABC and Reading ----------
+const PLAZA_R = 2.6, LANE_HALF = 1.2, WALL_H = 1.0;
+const READ_WORDS = [['cat','🐱'],['dog','🐶'],['sun','☀️'],['hat','🎩'],['pig','🐷'],['bus','🚌'],['fox','🦊'],['bed','🛏️'],['cup','🥤'],['map','🗺️']];
+const wordPts = READ_WORDS.map((_, i) => V().set(Math.sin(i * 0.6 + 0.9) * 2.2 - Math.sin(0.9) * 2.2, 0, -(PLAZA_R + 1.8) - i * 2.4));
+function makeLane(pts) {
+  const curve = new THREE.CatmullRomCurve3(pts), N = Math.ceil(curve.getLength() / 0.075);
+  const samples = [], normals = [];
+  for (let i = 0; i <= N; i++) { const u = i / N, pt = curve.getPointAt(u), tg = curve.getTangentAt(u); samples.push(pt); normals.push(V().set(tg.z, 0, -tg.x).normalize()); }
+  let startIdx = 0; while (startIdx < N && Math.hypot(samples[startIdx].x, samples[startIdx].z) < PLAZA_R - 0.15) startIdx++;
+  return { samples, normals, N, startIdx };
+}
+// numbers head east, shapes head west
+const NUMS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+const SHAPES = ['circle', 'square', 'triangle', 'rectangle', 'star', 'heart', 'oval', 'diamond', 'hexagon', 'crescent'];
+const sidePts = (n, dir, ph) => Array.from({ length: n }, (_, i) => { const w = Math.sin(i * 0.6 + ph) * 2.0 - Math.sin(ph) * 2.0, d = PLAZA_R + 1.8 + i * 2.4; return V().set(dir * d, 0, -dir * w); });
+const numPts = sidePts(10, 1, 0.4), shapePts = sidePts(10, -1, 1.2);
+const COLORS = [['red', '#e63946'], ['orange', '#ff8c1a'], ['yellow', '#ffd60a'], ['green', '#2dc653'], ['blue', '#1e6fff'], ['purple', '#8e44ff'], ['pink', '#ff6fb5'], ['brown', '#8b5a2b'], ['black', '#1b1b1b'], ['white', '#ffffff']];
+const colorPts = COLORS.map((_, i) => { const d = PLAZA_R + 1.8 + i * 2.4, w = Math.sin(i * 0.7) * 1.1, f = V().set(Math.SQRT1_2, 0, Math.SQRT1_2), r = V().set(Math.SQRT1_2, 0, -Math.SQRT1_2); return f.multiplyScalar(d).addScaledVector(r, w); });
+const SHORE = 50;
+const toShore = (last, dx, dz) => { const l = Math.hypot(dx, dz); return [last.clone().add(V().set(dx / l * 2.4, 0, dz / l * 2.4)), V().set(dx / l * (SHORE + 1.5), 0, dz / l * (SHORE + 1.5)).add(V().set(last.x, 0, last.z).projectOnVector(V().set(dz, 0, -dx)))]; };
+const lanes = [
+  makeLane([V().set(0, 0, 0), V().set(0, 0, 1.4), ...trailPts, trailPts[25].clone().add(V().set(0, 0, 2.4)), V().set(trailPts[25].x, 0, SHORE + 1.5)]),
+  makeLane([V().set(0, 0, 0), V().set(0, 0, -1.4), ...wordPts, ...toShore(wordPts[9], 0, -1)]),
+  makeLane([V().set(0, 0, 0), V().set(1.4, 0, 0), ...numPts, ...toShore(numPts[9], 1, 0)]),
+  makeLane([V().set(0, 0, 0), V().set(-1.4, 0, 0), ...shapePts, ...toShore(shapePts[9], -1, 0)]),
+  makeLane([V().set(0, 0, 0), V().set(1, 0, 1), ...colorPts, ...toShore(colorPts[9], 1, 1)])
+];
+const waterMat = new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, side: THREE.DoubleSide,
+  uniforms: { time: { value: 0 }, fogColor: { value: new THREE.Color(HAZE) }, fogNear: { value: 22 }, fogFar: { value: 75 } },
+  vertexShader: `
+    varying vec2 vUv; varying float vDepth;
+    void main(){ vUv = uv; vec4 mv = modelViewMatrix * vec4(position,1.0); vDepth = -mv.z; gl_Position = projectionMatrix * mv; }`,
+  fragmentShader: `
+    uniform float time; uniform vec3 fogColor; uniform float fogNear, fogFar;
+    varying vec2 vUv; varying float vDepth;
+    float h(float n){ return fract(sin(n)*43758.5453); }
+    void main(){
+      float x = vUv.x, y = vUv.y;
+      float col = floor(x * 9.0);
+      float speed = 0.9 + h(col) * 0.9;
+      float streak = fract(y * 1.6 + time * speed + h(col + 7.0));
+      streak = smoothstep(0.55, 1.0, streak) * (0.5 + 0.5 * sin(x * 56.0 + h(col) * 6.0));
+      float ripple = 0.5 + 0.5 * sin(x * 18.0 + sin(y * 6.0 + time * 2.0) * 1.8 + time * 1.3);
+      vec3 deep = vec3(0.03, 0.42, 0.62), light = vec3(0.62, 0.93, 1.0);
+      vec3 c = mix(deep, light, ripple * 0.35 + streak * 0.55);
+      float foamTop = smoothstep(0.86, 1.0, y) * (0.7 + 0.3 * sin(x * 40.0 + time * 4.0));
+      float foamBot = smoothstep(0.14, 0.0, y);
+      c = mix(c, vec3(1.0), clamp(foamTop + foamBot * 0.8, 0.0, 1.0));
+      float a = 0.42 + ripple * 0.12 + streak * 0.25 + foamTop * 0.4 + foamBot * 0.35;
+      a *= smoothstep(1.0, 0.97, y);
+      float f = smoothstep(fogNear, fogFar, vDepth);
+      gl_FragColor = vec4(mix(c, fogColor, f), a * (1.0 - f * 0.85));
+    }`
+});
+const splashes = [];
+function ribbon(base) {
+  const pos = [], uv = [], idx = []; let len = 0;
+  base.forEach((b, i) => {
+    if (i) len += b.distanceTo(base[i - 1]);
+    pos.push(b.x, 0, b.z, b.x, WALL_H, b.z); uv.push(len / 1.5, 0, len / 1.5, 1);
+    if (i) { const k = i * 2; idx.push(k - 2, k - 1, k, k - 1, k + 1, k); }
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+  const m = new THREE.Mesh(g, waterMat); m.renderOrder = 2; scene.add(m);
+  const sp = []; base.forEach((b, i) => { if (i % 3 === 0) sp.push(b.x, 0.05, b.z); });
+  const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3));
+  const pts = new THREE.Points(sg, new THREE.PointsMaterial({ map: spriteTex, size: 0.12, color: 0xd8fbff, transparent: true, opacity: 0.6, depthWrite: false }));
+  scene.add(pts); splashes.push(pts);
+}
+// ripples where anyone moves through the water
+const ripples = [], rippleGeo = new THREE.RingGeometry(0.1, 0.13, 40);
+function addRipple(x, z, size = 1) {
+  const m = new THREE.Mesh(rippleGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7, depthWrite: false }));
+  m.rotation.x = -Math.PI / 2; m.position.set(x, 0.07, z); m.userData = { life: 1, size }; scene.add(m); ripples.push(m);
+}
+// sandy trails from the plaza to the beach
+const sandTex = sandTexture();
+lanes.forEach(L => {
+  const pos = [], uv = [], idx = []; let len = 0, k = 0;
+  for (let i = Math.max(0, L.startIdx - 10); i <= L.N; i += 2) {
+    const c = L.samples[i], n = L.normals[i], wob = 1.05 + Math.sin(i * 0.05) * 0.12;
+    if (k) len += c.distanceTo(L.samples[i - 2]);
+    pos.push(c.x + n.x * wob, 0.02, c.z + n.z * wob, c.x - n.x * wob, 0.02, c.z - n.z * wob);
+    uv.push(0, len / 2.2, 1, len / 2.2);
+    if (k) { const a = k * 2; idx.push(a - 2, a - 1, a, a - 1, a + 1, a); }
+    k++;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: sandTex, roughness: 1, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1 }));
+  m.receiveShadow = true; scene.add(m);
+});
+{
+  const t2 = sandTex.clone(); t2.needsUpdate = true; t2.repeat.set(3, 3);
+  const plaza = new THREE.Mesh(new THREE.CircleGeometry(PLAZA_R + 0.4, 64), new THREE.MeshStandardMaterial({ map: t2, roughness: 1, polygonOffset: true, polygonOffsetFactor: -2 }));
+  plaza.rotation.x = -Math.PI / 2; plaza.position.y = 0.025; plaza.receiveShadow = true; scene.add(plaza);
+  // the beach all the way around the island
+  const t3 = sandTex.clone(); t3.needsUpdate = true; t3.repeat.set(60, 3);
+  const beach = new THREE.Mesh(new THREE.RingGeometry(SHORE - 4, SHORE + 3, 160, 1), new THREE.MeshStandardMaterial({ map: t3, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1 }));
+  beach.rotation.x = -Math.PI / 2; beach.position.y = 0.018; beach.receiveShadow = true; scene.add(beach);
+}
+// the ocean: starts at the shore and never ends
+const oceanMat = new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false,
+  uniforms: { time: { value: 0 }, light: { value: 1 }, shore: { value: SHORE }, fogColor: { value: new THREE.Color(HAZE) }, fogNear: { value: 22 }, fogFar: { value: 75 } },
+  vertexShader: `
+    varying vec3 vW; varying float vDepth;
+    void main(){ vec4 w = modelMatrix * vec4(position,1.0); vW = w.xyz; vec4 mv = viewMatrix * w; vDepth = -mv.z; gl_Position = projectionMatrix * mv; }`,
+  fragmentShader: `
+    uniform float time, shore, light; uniform vec3 fogColor; uniform float fogNear, fogFar;
+    varying vec3 vW; varying float vDepth;
+    void main(){
+      vec2 p = vW.xz; float r = length(p);
+      float edge = r - shore + sin(atan(p.y, p.x) * 40.0 + time * 1.5) * 0.25 + sin(time * 1.2) * 0.3;
+      if (edge < 0.0) discard;
+      float w1 = sin(p.x * 0.9 + time * 1.3) * sin(p.y * 0.8 - time * 1.1);
+      float w2 = sin((p.x + p.y) * 1.7 + time * 2.0) * 0.5;
+      float sparkle = pow(max(0.0, sin(p.x * 6.0 + time * 2.5) * sin(p.y * 5.5 - time * 2.1)), 30.0);
+      float depth = smoothstep(0.0, 9.0, edge);
+      vec3 shallow = vec3(0.35, 0.85, 0.88), deep = vec3(0.04, 0.32, 0.62);
+      vec3 c = mix(shallow, deep, depth) + (w1 + w2) * 0.05;
+      float foam = smoothstep(0.9, 0.0, edge) + smoothstep(0.75, 1.0, w1 * 0.5 + 0.5) * 0.25 * (1.0 - depth);
+      c = mix(c, vec3(1.0), clamp(foam + sparkle, 0.0, 1.0)) * light + sparkle * (1.0 - light) * 0.6;
+      float f = smoothstep(fogNear, fogFar, vDepth);
+      gl_FragColor = vec4(mix(c, fogColor, f), mix(0.85, 1.0, depth));
+    }`
+});
+const ocean = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), oceanMat);
+ocean.rotation.x = -Math.PI / 2; ocean.position.y = 0.06; ocean.renderOrder = 1; scene.add(ocean);
+// whirlpool portals out in the sea: swim into one to go back to the start
+const portals = lanes.map(L => {
+  const e = L.samples[L.N], d = V().set(e.x, 0, e.z).normalize(), pos = d.multiplyScalar(SHORE + 7);
+  const g = new THREE.Group(); g.position.copy(pos);
+  const swirl = new THREE.Mesh(new THREE.RingGeometry(0.3, 1.5, 48, 4), new THREE.MeshBasicMaterial({ map: (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d');
+    x.translate(128, 128);
+    for (let k = 0; k < 7; k++) { x.rotate(Math.PI * 2 / 7); x.beginPath(); for (let t = 0; t < 1; t += 0.02) { const r = 20 + t * 105, a = t * 3.6; x.lineTo(Math.cos(a) * r, Math.sin(a) * r); } x.strokeStyle = `rgba(255,255,255,${0.5 + k % 2 * 0.3})`; x.lineWidth = 10; x.stroke(); }
+    return new THREE.CanvasTexture(c); })(), color: 0x9ff0ff, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide }));
+  swirl.rotation.x = -Math.PI / 2; swirl.position.y = 0.09; g.add(swirl);
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.5, 6, 32, 1, true), new THREE.MeshBasicMaterial({ color: 0x7ff6ff, transparent: true, opacity: 0.15, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+  beam.position.y = 3; g.add(beam);
+  scene.add(g); return { g, swirl, beam };
+});
+function teleportHome() {
+  cast.forEach((c, k) => {
+    sparkleAt(c.group.position, 16);
+    c.path = []; c.speed = 0; c.swimming = false; c.jumpY = 0; c.vy = 0;
+    const a = k * 2.1; c.group.position.set(Math.sin(a) * 0.8, 0, Math.cos(a) * 0.8 - 0.3);
+  });
+  setTimeout(() => cast.forEach(c => sparkleAt(c.group.position, 22)), 50);
+  camYaw = active.group.rotation.y;
+  if (camMode === 'above') { controls.target.set(0, 0.4, 0); camera.position.set(0.5, 4.4, -3.2); }
+  showNext();
+}
+// ---------- the garden: pink blossom trees, apple trees, flowers and blackberry bushes ----------
+let seed = 7; const srand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+function freeSpot(minR, maxR, clear) {
+  for (let tries = 0; tries < 60; tries++) {
+    const a = srand() * Math.PI * 2, r = minR + srand() * (maxR - minR), x = Math.sin(a) * r, z = Math.cos(a) * r;
+    let ok = true;
+    for (const L of lanes) { for (let i = 0; i <= L.N && ok; i += 8) { if ((L.samples[i].x - x) ** 2 + (L.samples[i].z - z) ** 2 < clear * clear) ok = false; } if (!ok) break; }
+    if (ok && gardenSpots.every(g => (g.x - x) ** 2 + (g.z - z) ** 2 > g.r * g.r + 1)) return V().set(x, 0, z);
+  }
+  return null;
+}
+const gardenSpots = [], obstacles = [];
+const trunkGeo = new THREE.CylinderGeometry(0.16, 0.24, 1.6, 8), trunkMat = new THREE.MeshStandardMaterial({ color: 0x7a5034, roughness: 0.9 });
+const blobGeo = new THREE.IcosahedronGeometry(1, 1);
+const blossomMats = [0xffb7d5, 0xffc9e0, 0xff9cc4].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.8 }));
+const leafMat = new THREE.MeshStandardMaterial({ color: 0x3f9b3a, roughness: 0.85 });
+function tree(pos, canopyMats, size) {
+  const g = new THREE.Group(); g.position.copy(pos); g.rotation.y = srand() * 6.28;
+  const tr = new THREE.Mesh(trunkGeo, trunkMat); tr.scale.setScalar(size); tr.position.y = 0.8 * size; tr.castShadow = true; g.add(tr);
+  [[0, 2.0, 0, 0.95], [0.6, 1.75, 0.25, 0.7], [-0.55, 1.8, -0.2, 0.72], [0.1, 2.4, -0.35, 0.6]].forEach(([x, y, z, r], k) => {
+    const b = new THREE.Mesh(blobGeo, canopyMats[k % canopyMats.length]); b.position.set(x * size, y * size, z * size); b.scale.setScalar(r * size); b.castShadow = true; g.add(b);
+  });
+  scene.add(g); gardenSpots.push({ x: pos.x, z: pos.z, r: 1.8 * size }); obstacles.push({ x: pos.x, z: pos.z, r: 0.35 * size });
+  return g;
+}
+// pink blossom trees, with petals drifting down
+const blossoms = [];
+for (let i = 0; i < 16; i++) { const p = freeSpot(PLAZA_R + 3, SHORE - 6, 2.4); if (p) blossoms.push(tree(p, blossomMats, 0.9 + srand() * 0.5)); }
+const PETALS = 260, petalGeo = new THREE.BufferGeometry(), petalPos = new Float32Array(PETALS * 3), petalHome = [];
+for (let i = 0; i < PETALS; i++) { const t = blossoms[i % Math.max(1, blossoms.length)]; petalHome.push(t ? t.position : V()); petalPos[i * 3 + 1] = srand() * 3; }
+petalGeo.setAttribute('position', new THREE.BufferAttribute(petalPos, 3));
+const petals = new THREE.Points(petalGeo, new THREE.PointsMaterial({ color: 0xffb3d1, size: 0.09, transparent: true, opacity: 0.9, depthWrite: false }));
+scene.add(petals);
+// apple trees with red apples
+const appleMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(0.13, 12, 10), new THREE.MeshStandardMaterial({ color: 0xd62828, roughness: 0.45 }), 14 * 9);
+let appleN = 0; const _m = new THREE.Matrix4();
+for (let i = 0; i < 14; i++) {
+  const p = freeSpot(PLAZA_R + 3, SHORE - 6, 2.4); if (!p) continue;
+  const size = 0.95 + srand() * 0.35, t = tree(p, [leafMat], size);
+  for (let k = 0; k < 9; k++) {
+    const a = srand() * 6.28, h = 1.6 + srand() * 0.9, rr = 0.75 + srand() * 0.3;
+    const w = V().set(Math.sin(a) * rr, h, Math.cos(a) * rr).multiplyScalar(size).applyAxisAngle(V().set(0, 1, 0), t.rotation.y).add(p);
+    _m.makeTranslation(w.x, w.y, w.z); appleMesh.setMatrixAt(appleN++, _m);
+  }
+}
+appleMesh.count = appleN; appleMesh.castShadow = true; scene.add(appleMesh);
+// flowers everywhere on the grass
+{
+  const cols = [0xffffff, 0xffe066, 0xff8fb1, 0xb69cff, 0xff6b6b], N = 90;
+  const stemGeo = new THREE.CylinderGeometry(0.015, 0.015, 0.3, 4), headGeo = new THREE.SphereGeometry(0.075, 8, 6), centerGeo = new THREE.SphereGeometry(0.035, 6, 5);
+  const stems = new THREE.InstancedMesh(stemGeo, new THREE.MeshStandardMaterial({ color: 0x2f8a2f }), N * cols.length);
+  const centers = new THREE.InstancedMesh(centerGeo, new THREE.MeshStandardMaterial({ color: 0xffb703 }), N * cols.length);
+  let si = 0;
+  cols.forEach(col => {
+    const heads = new THREE.InstancedMesh(headGeo, new THREE.MeshStandardMaterial({ color: col, roughness: 0.6 }), N); let hi = 0;
+    for (let i = 0; i < N; i++) {
+      const a = srand() * 6.28, r = PLAZA_R + 1.5 + srand() * (SHORE - 6 - PLAZA_R), x = Math.sin(a) * r, z = Math.cos(a) * r;
+      let onSand = false; for (const L of lanes) { for (let k = 0; k <= L.N; k += 10) if ((L.samples[k].x - x) ** 2 + (L.samples[k].z - z) ** 2 < 1.6) { onSand = true; break; } if (onSand) break; }
+      if (onSand) continue;
+      _m.makeTranslation(x, 0.15, z); stems.setMatrixAt(si, _m);
+      _m.compose(V().set(x, 0.31, z), new THREE.Quaternion(), V().set(1.3, 0.5, 1.3)); heads.setMatrixAt(hi++, _m);
+      _m.makeTranslation(x, 0.34, z); centers.setMatrixAt(si++, _m);
+    }
+    heads.count = hi; scene.add(heads);
+  });
+  stems.count = si; centers.count = si; scene.add(stems, centers);
+}
+// blackberry bushes: walk up and eat the berries (they grow back)
+const BERRIES = 12, bushes = [];
+const bushMat = new THREE.MeshStandardMaterial({ color: 0x2e7a33, roughness: 0.9 });
+const berryMesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.075, 1), new THREE.MeshStandardMaterial({ color: 0x2a1033, roughness: 0.35, metalness: 0.1 }), 12 * BERRIES);
+let berryIdx = 0;
+for (let i = 0; i < 12; i++) {
+  const NEAR = [2.36, 3.93, 5.5]; // three bushes close to the plaza, between the paths
+  const p = i < 3 ? V().set(Math.sin(NEAR[i]) * (PLAZA_R + 3.4), 0, Math.cos(NEAR[i]) * (PLAZA_R + 3.4)) : freeSpot(PLAZA_R + 3, SHORE - 6, 2.0);
+  if (!p) continue;
+  const g = new THREE.Group(); g.position.copy(p);
+  [[0, 0.35, 0, 0.5], [0.35, 0.28, 0.1, 0.38], [-0.32, 0.3, -0.05, 0.4], [0.05, 0.3, 0.33, 0.36]].forEach(([x, y, z, r]) => { const b = new THREE.Mesh(blobGeo, bushMat); b.position.set(x, y, z); b.scale.set(r, r * 0.8, r); b.castShadow = true; g.add(b); });
+  scene.add(g); gardenSpots.push({ x: p.x, z: p.z, r: 1.4 });
+  const berries = [];
+  for (let k = 0; k < BERRIES; k++) {
+    const a = k / BERRIES * 6.28 + srand() * 0.4, h = 0.2 + srand() * 0.45, rr = 0.5 + srand() * 0.12;
+    const w = V().set(p.x + Math.sin(a) * rr, h, p.z + Math.cos(a) * rr);
+    berries.push({ i: berryIdx, pos: w, eaten: false, back: 0 });
+    _m.makeTranslation(w.x, w.y, w.z); berryMesh.setMatrixAt(berryIdx++, _m);
+  }
+  bushes.push({ g, p, berries, lastBite: 0 });
+}
+berryMesh.count = berryIdx; scene.add(berryMesh);
+let berriesEaten = 0;
+function eatBerry(bush, c, t) {
+  const left = bush.berries.filter(b => !b.eaten);
+  if (!left.length) { if (t - bush.lastBite > 6) { bush.lastBite = t; say('yum_empty', 'All gone!'); } return; }
+  const b = left.sort((x, y) => x.pos.distanceTo(c.group.position) - y.pos.distanceTo(c.group.position))[0];
+  b.eaten = true; b.back = t + 40 + srand() * 20; bush.lastBite = t;
+  _m.makeScale(0, 0, 0); berryMesh.setMatrixAt(b.i, _m); berryMesh.instanceMatrix.needsUpdate = true;
+  sparkleAt(b.pos.clone().add(V().set(0, -0.6, 0)), 6);
+  say('yum_' + (1 + (berriesEaten % 4)), 'Yum!'); berriesEaten++;
+  const el = document.getElementById('berries'); el.textContent = `🫐 ${berriesEaten}`; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
+  // a happy little hop
+  if (!(c.jumpY > 0)) { c.vy = 2.2; c.jumpY = 0.001; }
+}
+function updateGarden(t, dt) {
+  // petals drift down and around
+  const pp = petalGeo.attributes.position;
+  for (let i = 0; i < PETALS; i++) {
+    const h = petalHome[i]; let y = pp.getY(i) - dt * (0.25 + (i % 5) * 0.05);
+    if (y < 0.02) y = 2.6 + srand() * 0.6;
+    const k = i * 1.7;
+    pp.setXYZ(i, h.x + Math.sin(k) * 1.3 + Math.sin(t * 0.7 + k) * 0.4 + (2.6 - y) * 0.25, y, h.z + Math.cos(k) * 1.3 + Math.cos(t * 0.6 + k) * 0.4);
+  }
+  pp.needsUpdate = true;
+  // the one you control eats berries when close to a bush
+  bushes.forEach(b => {
+    if (!(active.flyY > 0.4) && Math.hypot(active.group.position.x - b.p.x, active.group.position.z - b.p.z) < 1.15 && t - b.lastBite > 1.4) eatBerry(b, active, t);
+    b.berries.forEach(be => { if (be.eaten && t > be.back) { be.eaten = false; _m.makeTranslation(be.pos.x, be.pos.y, be.pos.z); berryMesh.setMatrixAt(be.i, _m); berryMesh.instanceMatrix.needsUpdate = true; } });
+  });
+}
+// a glowing ring marks the plaza
+{
+  const ring = new THREE.Mesh(new THREE.RingGeometry(PLAZA_R - 0.25, PLAZA_R - 0.18, 96), new THREE.MeshBasicMaterial({ color: 0xfff1b8, transparent: true, opacity: 0.55, depthWrite: false }));
+  ring.rotation.x = -Math.PI / 2; ring.position.y = 0.04; scene.add(ring);
+}
+// no walls any more: this only works out which path a spot is on (-1 = the plaza / open water)
+function constrain(p) {
+  const q = V().set(p.x, 0, p.z), r = Math.hypot(p.x, p.z);
+  if (r <= PLAZA_R - 0.3) return { q, lane: -1, i: 0 };
+  let best = { q, lane: -1, i: 0 }, bd = 2.6 * 2.6;
+  lanes.forEach((L, li) => {
+    for (let i = Math.max(0, L.startIdx - 6); i <= L.N; i += 2) { const d = (L.samples[i].x - p.x) ** 2 + (L.samples[i].z - p.z) ** 2; if (d < bd) { bd = d; best = { q, lane: li, i }; } }
+  });
+  return best;
+}
+// with no walls, everyone just heads straight to the spot
+function routeTo(target) {
+  const q = V().set(target.x, 0, target.z);
+  marker.position.set(q.x, 0.06, q.z); marker.visible = true; marker.material.opacity = 1;
+  active.path = [q]; active.dashing = false;
+}
+const onReadingPath = p => constrain(p).lane === 1;
+
+// ---------- the reading path: picture + word holograms that spell themselves out ----------
+function wordTexture(word, emoji, lit, done) {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 420; const x = c.getContext('2d');
+  x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.font = '190px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; x.fillText(emoji, 256, 120);
+  const letters = word.split(''), gap = 132, x0 = 256 - gap * (letters.length - 1) / 2;
+  letters.forEach((ch, k) => {
+    const on = done || k < lit;
+    x.font = '800 150px ui-rounded, "Arial Rounded MT Bold", Arial, sans-serif';
+    x.shadowColor = on ? '#ff9f1c' : '#2bff88'; x.shadowBlur = 30; x.fillStyle = on ? '#fff1c2' : '#b6ffd6';
+    x.fillText(ch, x0 + gap * k, 320); x.shadowBlur = 0; x.lineWidth = 7; x.strokeStyle = on ? '#7a3d00' : '#0b5a33';
+    x.strokeText(ch, x0 + gap * k, 320); x.fillText(ch, x0 + gap * k, 320);
+  });
+  x.globalCompositeOperation = 'destination-out'; x.globalAlpha = 0.3;
+  for (let y = 0; y < 420; y += 6) x.fillRect(0, y, 512, 2);
+  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return t;
+}
+const stations = READ_WORDS.map(([word, emoji], i) => {
+  const g = new THREE.Group(); g.position.copy(wordPts[i]);
+  const tex = []; for (let k = 0; k <= word.length; k++) tex.push(wordTexture(word, emoji, k, false));
+  tex.push(wordTexture(word, emoji, word.length, true));
+  const mat = new THREE.SpriteMaterial({ map: tex[0], transparent: true, depthWrite: false });
+  const sp = new THREE.Sprite(mat); sp.scale.set(1.15, 0.94, 1); sp.position.y = 1.15; g.add(sp);
+  const disc = new THREE.Mesh(new THREE.RingGeometry(0.2, 0.32, 32), new THREE.MeshBasicMaterial({ color: 0x22d47a, transparent: true, opacity: 0.9, depthWrite: false }));
+  disc.rotation.x = -Math.PI / 2; disc.position.y = 0.012; g.add(disc);
+  const cone = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.22, 0.95, 24, 1, true), new THREE.MeshBasicMaterial({ color: 0x22d47a, transparent: true, opacity: 0.1, depthWrite: false, side: THREE.DoubleSide }));
+  cone.position.y = 0.48; g.add(cone); scene.add(g);
+  return { word, emoji, g, sp, mat, tex, disc, cone, done: false, lastSaid: 0, seed: Math.random() * 6.28 };
+});
+// dotted path on the reading lane
+{
+  const L = lanes[1], pts = [];
+  for (let i = 0; i <= L.N; i += 4) pts.push(L.samples[i].x, 0.02, L.samples[i].z);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+  scene.add(new THREE.Points(g, new THREE.PointsMaterial({ map: spriteTex, size: 0.07, color: 0x6cffb0, transparent: true, opacity: 0.75, depthWrite: false, blending: THREE.AdditiveBlending })));
+}
+// signs over the two doorways
+function signTexture(text, color) {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 160; const x = c.getContext('2d');
+  x.fillStyle = 'rgba(20,30,40,.55)'; x.beginPath(); x.roundRect ? x.roundRect(8, 8, 496, 144, 60) : x.rect(8, 8, 496, 144); x.fill();
+  x.font = '800 92px ui-rounded, Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.shadowColor = color; x.shadowBlur = 24; x.fillStyle = '#fff'; x.fillText(text, 256, 84);
+  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return t;
+}
+const signs = [['ABC', '#29d3ff', 0], ['READ', '#2bff88', 1], ['123', '#ff7ad9', 2], ['SHAPES', '#b18cff', 3], ['COLORS', '#ff9f1c', 4]].map(([text, color, li]) => {
+  const L = lanes[li], p = L.samples[L.startIdx];
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: signTexture(text, color), transparent: true, depthWrite: false }));
+  sp.scale.set(1.3, 0.41, 1); sp.position.set(p.x, 1.9, p.z); scene.add(sp);
+  return { sp, lane: li };
+});
+let readIdx = 0;
+
+// ---------- the numbers path (east) and the shapes path (west) ----------
+function shapePath(x, kind, cx, cy, r) {
+  x.beginPath();
+  const poly = (n, rot = -Math.PI / 2, rr = r) => { for (let k = 0; k < n; k++) { const a = rot + k / n * Math.PI * 2; k ? x.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr) : x.moveTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } x.closePath(); };
+  if (kind === 'circle') x.arc(cx, cy, r, 0, Math.PI * 2);
+  else if (kind === 'square') x.rect(cx - r * 0.85, cy - r * 0.85, r * 1.7, r * 1.7);
+  else if (kind === 'triangle') poly(3, -Math.PI / 2, r * 1.1);
+  else if (kind === 'rectangle') x.rect(cx - r * 1.25, cy - r * 0.7, r * 2.5, r * 1.4);
+  else if (kind === 'star') { for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? r * 0.45 : r * 1.05; k ? x.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr) : x.moveTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } x.closePath(); }
+  else if (kind === 'heart') { x.moveTo(cx, cy + r * 0.9); x.bezierCurveTo(cx - r * 1.5, cy - r * 0.1, cx - r * 0.7, cy - r * 1.2, cx, cy - r * 0.45); x.bezierCurveTo(cx + r * 0.7, cy - r * 1.2, cx + r * 1.5, cy - r * 0.1, cx, cy + r * 0.9); }
+  else if (kind === 'oval') x.ellipse(cx, cy, r * 1.25, r * 0.75, 0, 0, Math.PI * 2);
+  else if (kind === 'diamond') { x.moveTo(cx, cy - r * 1.1); x.lineTo(cx + r * 0.75, cy); x.lineTo(cx, cy + r * 1.1); x.lineTo(cx - r * 0.75, cy); x.closePath(); }
+  else if (kind === 'hexagon') poly(6, 0);
+  else if (kind === 'crescent') { x.arc(cx, cy, r, Math.PI * 0.3, Math.PI * 1.7); x.arc(cx + r * 0.45, cy, r * 0.8, Math.PI * 1.62, Math.PI * 0.38, true); x.closePath(); }
+}
+const SHAPE_COLORS = { circle: '#ff5d5d', square: '#4cc9f0', triangle: '#80ed99', rectangle: '#ffb703', star: '#ffd60a', heart: '#ff7ab8', oval: '#9b8cff', diamond: '#4ee0c8', hexagon: '#ff9f43', crescent: '#cfe8ff' };
+function trailTexture(kind, key, lit) {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 420; const x = c.getContext('2d');
+  x.textAlign = 'center'; x.textBaseline = 'middle';
+  const glow = lit ? '#ff9f1c' : kind === 'num' ? '#ff4fc8' : '#9a6bff', ink = lit ? '#7a3d00' : kind === 'num' ? '#6a0a4e' : '#2e1a6a';
+  if (kind === 'num') {
+    x.font = '800 220px ui-rounded, "Arial Rounded MT Bold", Arial, sans-serif';
+    x.shadowColor = glow; x.shadowBlur = 34; x.fillStyle = lit ? '#fff1c2' : '#ffd1f2';
+    x.fillText(String(key), 256, 140); x.shadowBlur = 0; x.lineWidth = 8; x.strokeStyle = ink; x.strokeText(String(key), 256, 140); x.fillText(String(key), 256, 140);
+    // that many dots to count
+    const perRow = 5, rows = Math.ceil(key / perRow);
+    for (let k = 0; k < key; k++) {
+      const row = Math.floor(k / perRow), inRow = Math.min(perRow, key - row * perRow), col = k % perRow;
+      const cx = 256 + (col - (inRow - 1) / 2) * 76, cy = 318 + (row - (rows - 1) / 2) * 64;
+      x.beginPath(); x.arc(cx, cy, 25, 0, Math.PI * 2); x.shadowColor = glow; x.shadowBlur = 18; x.fillStyle = lit ? '#ffd166' : '#ff8fe0'; x.fill();
+      x.shadowBlur = 0; x.lineWidth = 4; x.strokeStyle = ink; x.stroke();
+    }
+  } else if (kind === 'color') {
+    const hex = COLORS.find(c => c[0] === key)[1];
+    // a paint splash
+    x.save(); x.translate(256, 150);
+    x.beginPath(); for (let k = 0; k <= 24; k++) { const a = k / 24 * Math.PI * 2, rr = 100 + (k % 2 ? 18 : -6) + Math.sin(k * 2.7) * 10; k ? x.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) : x.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); } x.closePath();
+    x.shadowColor = lit ? '#ff9f1c' : hex; x.shadowBlur = 30; x.fillStyle = hex; x.fill();
+    x.shadowBlur = 0; x.lineWidth = 7; x.strokeStyle = key === 'black' ? '#888' : '#00000066'; x.stroke();
+    [[-118, 70, 16], [126, -58, 13], [104, 96, 10], [-96, -92, 12]].forEach(([dx, dy, rr]) => { x.beginPath(); x.arc(dx, dy, rr, 0, Math.PI * 2); x.fillStyle = hex; x.fill(); });
+    x.beginPath(); x.ellipse(-34, -40, 26, 14, -0.6, 0, Math.PI * 2); x.fillStyle = '#ffffff55'; x.fill();
+    x.restore();
+    x.font = '800 92px ui-rounded, "Arial Rounded MT Bold", Arial, sans-serif';
+    x.lineWidth = 9; x.strokeStyle = lit ? '#7a3d00' : (key === 'black' ? '#ffffff' : key === 'white' || key === 'yellow' ? '#444' : '#ffffff');
+    x.strokeText(key, 256, 345); x.fillStyle = lit ? '#ffd166' : hex; x.fillText(key, 256, 345);
+  } else {
+    shapePath(x, key, 256, 150, 105);
+    x.shadowColor = glow; x.shadowBlur = 30; x.fillStyle = lit ? '#ffd166' : SHAPE_COLORS[key]; x.fill();
+    x.shadowBlur = 0; x.lineWidth = 8; x.strokeStyle = ink; x.stroke();
+    x.font = '800 82px ui-rounded, "Arial Rounded MT Bold", Arial, sans-serif';
+    x.shadowColor = glow; x.shadowBlur = 22; x.fillStyle = lit ? '#fff1c2' : '#efe6ff'; x.fillText(key, 256, 340);
+    x.shadowBlur = 0; x.lineWidth = 6; x.strokeStyle = ink; x.strokeText(key, 256, 340); x.fillText(key, 256, 340);
+  }
+  x.globalCompositeOperation = 'destination-out'; x.globalAlpha = 0.3;
+  for (let y = 0; y < 420; y += 6) x.fillRect(0, y, 512, 2);
+  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return t;
+}
+function makeTrail(kind, keys, pts, color, label) {
+  const items = keys.map((key, i) => {
+    const g = new THREE.Group(); g.position.copy(pts[i]);
+    const tex = [trailTexture(kind, key, false), trailTexture(kind, key, true)];
+    const mat = new THREE.SpriteMaterial({ map: tex[0], transparent: true, depthWrite: false });
+    const sp = new THREE.Sprite(mat); sp.scale.set(1.1, 0.9, 1); sp.position.y = 1.1; g.add(sp);
+    const disc = new THREE.Mesh(new THREE.RingGeometry(0.2, 0.32, 32), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.9, depthWrite: false }));
+    disc.rotation.x = -Math.PI / 2; disc.position.y = 0.05; g.add(disc);
+    const cone = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.22, 0.95, 24, 1, true), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.1, depthWrite: false, side: THREE.DoubleSide }));
+    cone.position.y = 0.48; g.add(cone); scene.add(g);
+    return { key, g, sp, mat, tex, disc, cone, done: false, lastSaid: 0, seed: Math.random() * 6.28 };
+  });
+  // dotted guide line
+  const L = lanes[kind === 'num' ? 2 : kind === 'shape' ? 3 : 4], dots = [];
+  for (let i = 0; i <= L.N; i += 4) dots.push(L.samples[i].x, 0.06, L.samples[i].z);
+  const dg = new THREE.BufferGeometry(); dg.setAttribute('position', new THREE.Float32BufferAttribute(dots, 3));
+  scene.add(new THREE.Points(dg, new THREE.PointsMaterial({ map: spriteTex, size: 0.07, color, transparent: true, opacity: 0.75, depthWrite: false, blending: THREE.AdditiveBlending })));
+  return { kind, items, idx: 0, color, label };
+}
+const numTrail = makeTrail('num', NUMS, numPts, 0xff4fc8, k => `Count: ${k}`);
+const shapeTrail = makeTrail('shape', SHAPES, shapePts, 0x9a6bff, k => `Shape: ${k}`);
+const colorTrail = makeTrail('color', COLORS.map(c => c[0]), colorPts, 0xff9f1c, k => `Color: ${k}`);
+const trails = { 2: numTrail, 3: shapeTrail, 4: colorTrail };
+function reachTrailItem(tr, it) {
+  it.lastSaid = clock.elapsedTime;
+  const pre = tr.kind === 'num' ? 'n_' : tr.kind === 'shape' ? 's_' : 'c_';
+  say(pre + it.key, String(it.key) + '!');
+  it.mat.map = it.tex[1]; it.mat.needsUpdate = true;
+  sparkleAt(it.g.position.clone().add(V().set(0, 0.3, 0)), 20);
+  if (!it.done) {
+    it.done = true; it.disc.material.color.set(0xff7a1a); it.cone.material.color.set(0xff9f1c);
+    while (tr.idx < tr.items.length && tr.items[tr.idx].done) tr.idx++;
+    showNext();
+    if (tr.idx >= tr.items.length) setTimeout(() => { say(pre + 'done', tr.kind === 'num' ? 'You counted to ten!' : tr.kind === 'shape' ? 'You found all the shapes!' : 'You know all your colors!'); sparkleAt(active.group.position, 70); }, tr.kind === 'num' ? 6500 : 1600);
+  }
+}
+function goTrail(tr) {
+  if (tr.idx >= tr.items.length) { tr.items.forEach(it => { it.done = false; it.mat.map = it.tex[0]; it.mat.needsUpdate = true; it.disc.material.color.set(tr.color); it.cone.material.color.set(tr.color); }); tr.idx = 0; }
+  routeTo(tr.items[tr.idx].g.position.clone()); showNext();
+  document.getElementById('hint').style.opacity = 0;
+}
+
+let nextIdx = 0;
+const nextEl = document.getElementById('next');
+function showNext() {
+  let lane = -1; try { lane = constrain(active.group.position).lane; } catch (e) {}
+  const tr = lane >= 2 ? trails[lane] : null;
+  if (tr) nextEl.textContent = tr.idx < tr.items.length ? tr.label(tr.items[tr.idx].key) : (tr.kind === 'num' ? 'You can count to 10!' : tr.kind === 'shape' ? 'All shapes found!' : 'All colors found!');
+  else if (lane === 1) nextEl.textContent = readIdx < READ_WORDS.length ? `Read: ${READ_WORDS[readIdx][0]}` : 'You can read!';
+  else nextEl.textContent = nextIdx < ABC.length ? `Next: ${ABC[nextIdx]}` : 'A to Z! You did it!';
+}
+showNext();
+
+// speaking: every clip is decoded into one Web Audio player, so every letter, word, number, shape and color plays
+const CLIP_KEYS = [...ABC, 'done', ...READ_WORDS.map(w => 'w_' + w[0]), 'w_done', ...NUMS.map(n => 'n_' + n), 'n_done', ...SHAPES.map(k => 's_' + k), 's_done', ...COLORS.map(c => 'c_' + c[0]), 'c_done', 'yum_1', 'yum_2', 'yum_3', 'yum_4', 'yum_empty'];
+const AC = window.AudioContext || window.webkitAudioContext;
+const actx = AC ? new AC() : null, buffers = {}, rawClips = {};
+const clips = new Proxy({}, { get: (_, k) => buffers[k] ? { duration: buffers[k].duration } : undefined });
+CLIP_KEYS.forEach(k => fetch(`audio/${k}.mp3`).then(r => r.ok ? r.arrayBuffer() : null).then(ab => {
+  if (!ab || !actx) return; rawClips[k] = ab;
+  actx.decodeAudioData(ab.slice(0), buf => { buffers[k] = buf; }, () => {});
+}).catch(() => {}));
+// phones only allow sound after a touch: wake the player on every touch until it's running
+const wake = () => { if (actx && actx.state !== 'running') actx.resume().catch(() => {}); };
+['pointerdown', 'touchend', 'click', 'keydown'].forEach(ev => addEventListener(ev, wake, true));
+let ttsCap = null;
+if (window.claude && claude.use) claude.use('tts').then(t => { ttsCap = t; });
+let current = null;
+function say(key, text) {
+  const buf = buffers[key];
+  if (actx && buf) {
+    wake();
+    try { if (current) current.stop(); } catch (e) {}
+    const src = actx.createBufferSource(), gain = actx.createGain();
+    gain.gain.value = 1.0; src.buffer = buf; src.connect(gain).connect(actx.destination); src.start();
+    current = src; src.onended = () => { if (current === src) current = null; };
+    return;
+  }
+  fallbackSay(text);
+}
+function fallbackSay(text) {
+  if (ttsCap) { ttsCap.speak(text, { rate: 0.9 }).catch(() => synth(text)); return; }
+  synth(text);
+}
+function synth(text) { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.rate = 0.85; u.pitch = 1.2; speechSynthesis.speak(u); } catch {} }
+function reachLetter(it) {
+  say(it.L, `${it.L}!`);
+  it.lastSaid = clock.elapsedTime;
+  if (!it.done) {
+    it.done = true;
+    it.mat.map = it.litTex || (it.litTex = letterTexture(it.L, true)); it.mat.needsUpdate = true;
+    it.disc.material.color.set(0xff7a1a); it.cone.material.color.set(0xff9f1c);
+    sparkleAt(it.g.position, 18);
+    while (nextIdx < ABC.length && letters[nextIdx].done) nextIdx++;
+    showNext();
+    if (nextIdx >= ABC.length) setTimeout(() => { say('done', 'A, B, C, all the way to Z! Great job!'); sparkleAt(active.group.position, 70); }, 900);
+  }
+}
+function sparkleAt(pos, n) {
+  for (let i = 0; i < n; i++) {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: spriteTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    sp.material.color.setHSL(0.08 + Math.random() * 0.85, 0.9, 0.75); sp.scale.setScalar(0.05 + Math.random() * 0.06);
+    sp.position.copy(pos).add(V().set(0, 0.8, 0));
+    sp.userData = { v: V().set((Math.random() - 0.5) * 1.6, 0.4 + Math.random() * 1.3, (Math.random() - 0.5) * 1.6), life: 1.2 + Math.random() };
+    scene.add(sp); burst.push(sp);
+  }
+}
+document.getElementById('goBtn').addEventListener('click', () => {
+  const ln = constrain(active.group.position).lane;
+  if (ln === 1) { goReading(); return; }
+  if (ln >= 2) { goTrail(trails[ln]); return; }
+  if (nextIdx >= ABC.length) { // start over
+    letters.forEach(it => { it.done = false; it.mat.map = letterTexture(it.L, false); it.mat.needsUpdate = true; it.disc.material.color.set(0x18c8f0); it.cone.material.color.set(0x18c8f0); });
+    nextIdx = 0;
+  }
+  routeTo(letters[nextIdx].g.position.clone()); showNext();
+  document.getElementById('hint').style.opacity = 0;
+});
+function goReading() {
+  if (readIdx >= READ_WORDS.length) { stations.forEach(st => { st.done = false; st.mat.map = st.tex[0]; st.mat.needsUpdate = true; st.disc.material.color.set(0x22d47a); st.cone.material.color.set(0x22d47a); }); readIdx = 0; }
+  routeTo(stations[readIdx].g.position.clone()); showNext();
+  document.getElementById('hint').style.opacity = 0;
+}
+// reading a word: the letters light up one by one as they're spelled, then the whole word
+function readWord(st) {
+  st.lastSaid = clock.elapsedTime;
+  const a = clips['w_' + st.word];
+  say('w_' + st.word, st.word.split('').join(', ') + '. ' + st.word + '!');
+  const dur = (a && isFinite(a.duration) && a.duration > 1) ? a.duration : 4.4, n = st.word.length;
+  st.mat.map = st.tex[0]; st.mat.needsUpdate = true;
+  for (let k = 1; k <= n; k++) setTimeout(() => { st.mat.map = st.tex[k]; st.mat.needsUpdate = true; }, dur * 1000 * (0.06 + 0.2 * (k - 1)));
+  setTimeout(() => {
+    st.mat.map = st.tex[n + 1]; st.mat.needsUpdate = true; sparkleAt(st.g.position.clone().add(V().set(0, 0.3, 0)), 22);
+    if (!st.done) {
+      st.done = true; st.disc.material.color.set(0xff7a1a); st.cone.material.color.set(0xff9f1c);
+      while (readIdx < READ_WORDS.length && stations[readIdx].done) readIdx++;
+      showNext();
+      if (readIdx >= READ_WORDS.length) setTimeout(() => { say('w_done', 'You read all the words! You are a reader!'); sparkleAt(active.group.position, 70); }, 1200);
+    }
+  }, dur * 1000 * 0.72);
+}
+
+
+// ---------- the cast: everyone stays in the game, one is chosen to control ----------
+const babyChar = { name: 'Mictecacihuatl', color: '#ff8fb1', kind: 'crawl', group: baby, path: [], speed: 0, maxSpeed: 0.65, slot: V().set(0, 0, -1.05) };
+function makeWalker(o) {
+  const c = Object.assign({ kind: 'walk', group: new THREE.Group(), path: [], speed: 0, maxSpeed: 0.72, busy: false, ready: false }, o);
+  c.group.position.copy(o.start); scene.add(c.group);
+  new THREE.GLTFLoader().load(o.file, gltf => {
+    const model = gltf.scene;
+    const size = new THREE.Box3().setFromObject(model).getSize(V());
+    model.scale.setScalar(o.height / size.y);
+    model.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; } });
+    c.group.add(model); c.model = model;
+    // keep moves in place: drop sideways and forward drift from the hips track
+    gltf.animations.forEach(clip => clip.tracks.forEach(tr => {
+      if (/Hips\.position$/.test(tr.name)) { const v = tr.values, x0 = v[0], z0 = v[2]; for (let i = 0; i < v.length; i += 3) { v[i] = x0; v[i + 2] = z0; } }
+    }));
+    const mix = new THREE.AnimationMixer(model);
+    const find = re => re && gltf.animations.find(a => re.test(a.name));
+    const runClip = find(o.runRe) || gltf.animations[0];
+    const walkClip = find(o.walkRe) || runClip;
+    c.walk = mix.clipAction(walkClip); c.run = mix.clipAction(runClip);
+    c.walkIsRun = walkClip === runClip;
+    c.walk.play(); if (!c.walkIsRun) c.run.play();
+    const sp = find(o.specialRe);
+    if (sp) { c.special = mix.clipAction(sp); c.special.setLoop(THREE.LoopOnce, 1); c.special.clampWhenFinished = false; }
+    mix.addEventListener('finished', e => { if (e.action === c.special) { c.special.stop(); c.busy = false; } });
+    c.mix = mix; c.ready = true;
+  }, undefined, () => {});
+  return c;
+}
+const quetz = makeWalker({ name: 'Quetzalcoatl', color: '#ffc53d', file: 'models/quetzalcoatl.glb', height: 1.15,
+  walkRe: /walk/i, runRe: /run/i, start: V().set(0.7, 0, -0.9), slot: V().set(0.6, 0, -0.8), action: 'dash' });
+const tupac = makeWalker({ name: 'Tupac', color: '#4cc9f0', file: 'models/tupac.glb', height: 1.2,
+  walkRe: null, runRe: /^run$/i, specialRe: /pitch/i, start: V().set(-0.7, 0, -1.1), slot: V().set(-0.6, 0, -0.8), action: 'pitch' });
+const cast = [babyChar, quetz, tupac];
+let active = babyChar;
+const castEl = document.getElementById('cast');
+castEl.innerHTML = cast.map((c, i) => `<button data-i="${i}" aria-pressed="${c === active}"><i style="--c:${c.color}"></i>${c.name}</button>`).join('');
+castEl.addEventListener('click', e => { const b = e.target.closest('button'); if (b) select(cast[+b.dataset.i]); });
+function select(c) {
+  if (c === active) return;
+  active.path = []; active = c;
+  if (camMode === 'above') { /* keep the overhead view */ } else camYaw = c.group.rotation.y;
+  castEl.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', cast[+b.dataset.i] === c));
+  showNext();
+  const h = document.getElementById('hint'); h.textContent = `${c.name}: tap a letter or word to go there · tap ${c.kind === 'crawl' ? 'her' : 'him'} for a surprise`; h.style.opacity = 1;
+  clearTimeout(select.t); select.t = setTimeout(() => { h.style.opacity = 0; }, 3500);
+  sparkleAt(c.group.position.clone().add(V().set(0, -0.4, 0)), 14);
+}
+function specialMove(c) {
+  if (c === babyChar) { castSpell(); return; }
+  if (!c.ready || c.busy) return;
+  c.path = [];
+  if (c.action === 'pitch' && c.special) { c.busy = true; c.special.reset().play(); sparkleAt(c.group.position, 10); return; }
+  if (c.action === 'dash') { // a super-fast lap around everyone
+    const ctr = c.group.position.clone(), pts = [];
+    for (let k = 1; k <= 12; k++) { const a = c.group.rotation.y + k / 12 * Math.PI * 2; pts.push(constrain(ctr.clone().add(V().set(Math.sin(a) * 0.9, 0, Math.cos(a) * 0.9))).q); }
+    pts.push(ctr); c.path = pts; c.dashing = true; sparkleAt(ctr, 12);
+  }
+}
+// move one character for this frame; returns how fast it went
+function stepToward(c, gx, gz, speed, dt, turn = 7) {
+  const pos = c.group.position, dx = gx - pos.x, dz = gz - pos.z, d = Math.hypot(dx, dz);
+  if (d < 0.01 || speed <= 0) return d;
+  const st = Math.min(d, speed * (c.flying ? 2.2 : c.swimming ? 1.9 : 1) * dt); pos.x += dx / d * st; pos.z += dz / d * st;
+  let diff = Math.atan2(dx, dz) - c.group.rotation.y; diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+  c.group.rotation.y += diff * Math.min(1, dt * turn);
+  return d;
+}
+function faceToward(c, p, dt) {
+  let diff = Math.atan2(p.x - c.group.position.x, p.z - c.group.position.z) - c.group.rotation.y; diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+  c.group.rotation.y += diff * Math.min(1, dt * 3);
+}
+function physics(c, dt) {
+  for (const o of obstacles) {
+    const dx = c.group.position.x - o.x, dz = c.group.position.z - o.z, d = Math.hypot(dx, dz), m = o.r + 0.18;
+    if (d < m && d > 0.0001) { c.group.position.x = o.x + dx / d * m; c.group.position.z = o.z + dz / d * m; }
+  }
+  // jumping
+  c.jumpY = c.jumpY || 0; c.vy = c.vy || 0;
+  if (c.jumpY > 0 || c.vy > 0) { c.vy -= 9.5 * dt; c.jumpY = Math.max(0, c.jumpY + c.vy * dt); if (c.jumpY === 0) { c.vy = 0; if (c.swimming) { addRipple(c.group.position.x, c.group.position.z, 2.2); sparkleAt(c.group.position, 6); } } }
+  // flying: everyone rises together and can soar anywhere, over the island and the sea
+  c.flying = flying;
+  const flyTarget = flying ? 3.0 + (cast.indexOf(c) * 0.35) : 0;
+  c.flyY = (c.flyY || 0) + (flyTarget - (c.flyY || 0)) * Math.min(1, dt * (flying ? 1.6 : 1.2));
+  if (c.flyY < 0.02 && !flying) c.flyY = 0;
+  if (c.flyY > 0.25) {
+    const bob = Math.sin(clock.elapsedTime * 2.2 + cast.indexOf(c)) * 0.12 * Math.min(1, c.flyY);
+    c.group.position.y = c.flyY + bob + c.jumpY;
+    c.swimming = Math.hypot(c.group.position.x, c.group.position.z) > SHORE + 0.3 && c.flyY < 0.6;
+    c.sinkY = 0;
+    c.trailT = (c.trailT || 0) + dt; if (c.trailT > 0.14 && c.speed > 0.05) { c.trailT = 0; flyTrail(c); }
+    return;
+  }
+  const r = Math.hypot(c.group.position.x, c.group.position.z), air = c.jumpY > 0 || c.flyY > 0.02;
+  // the one you control needs to jump to get into the sea; friends just follow you in
+  if (!c.swimming && r > SHORE - 0.2) {
+    if (c === active && !air) { const k = (SHORE - 0.2) / r; c.group.position.x *= k; c.group.position.z *= k; if (!c.toldJump) { c.toldJump = true; const h = document.getElementById('hint'); h.textContent = 'Tap Jump to dive into the ocean!'; h.style.opacity = 1; setTimeout(() => { h.style.opacity = 0; c.toldJump = false; }, 3500); } }
+    else if (!air || r > SHORE + 0.3) { c.swimming = true; addRipple(c.group.position.x, c.group.position.z, 2.5); }
+  } else if (c.swimming && r < SHORE - 0.6) c.swimming = false;
+  const sink = c.swimming ? (c.kind === 'crawl' ? -0.12 : -(c.height || 1.15) * 0.42) : 0;
+  c.sinkY = (c.sinkY || 0) + (sink - (c.sinkY || 0)) * Math.min(1, dt * 5);
+  c.group.position.y = c.sinkY + c.jumpY + (c.flyY || 0);
+}
+let flying = false;
+function toggleFly() {
+  flying = !flying;
+  const btn = document.getElementById('flyBtn'); btn.textContent = flying ? 'Land ⬇' : 'Fly 🕊'; btn.setAttribute('aria-pressed', flying);
+  cast.forEach(c => sparkleAt(c.group.position.clone().add(V().set(0, -0.5, 0)), 14));
+  const h = document.getElementById('hint'); h.textContent = flying ? 'Flying! Steer with the Move joystick' : 'Coming in to land…'; h.style.opacity = 1;
+  clearTimeout(toggleFly.t); toggleFly.t = setTimeout(() => { h.style.opacity = 0; }, 2500);
+}
+function flyTrail(c) {
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: spriteTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  sp.material.color.setHSL(Math.random(), 0.8, 0.8); sp.scale.setScalar(0.08 + Math.random() * 0.06);
+  sp.position.copy(c.group.position).add(V().set((Math.random() - 0.5) * 0.3, c.kind === 'crawl' ? 0.1 : 0.3, (Math.random() - 0.5) * 0.3));
+  sp.userData = { v: V().set((Math.random() - 0.5) * 0.3, -0.25, (Math.random() - 0.5) * 0.3), life: 1.1 };
+  scene.add(sp); burst.push(sp);
+}
+function jump() {
+  if (flying) return;
+  const c = active; if ((c.jumpY || 0) > 0) return;
+  c.vy = c.swimming ? 3.2 : 3.6; c.jumpY = 0.001;
+  document.getElementById('hint').style.opacity = 0;
+}
+function moveChar(c, dt) {
+  const busy = c === babyChar ? casting : c.busy;
+  let want = 0;
+  if (busy) { c.speed = 0; physics(c, dt); return; }
+  const jm = Math.hypot(joy.x, joy.y);
+  if (c === active && joy.on && jm > 0.12) {
+    c.path = []; c.dashing = false;
+    const dir = joyDirection().normalize();
+    want = c.kind === 'crawl' ? c.maxSpeed * Math.min(1, jm * 1.2) : jm > 0.85 ? 1.43 : 0.27 + 0.52 * jm;
+    c.speed += (want - c.speed) * Math.min(1, dt * 6);
+    const pos = c.group.position;
+    stepToward(c, pos.x + dir.x, pos.z + dir.z, c.speed, dt, 10);
+  } else if (c === active || c.path.length) {
+    while (c.path.length && Math.hypot(c.path[0].x - c.group.position.x, c.path[0].z - c.group.position.z) < 0.06) c.path.shift();
+    if (c.path.length) {
+      let left = 0, prev = c.group.position; c.path.forEach(p => { left += Math.hypot(p.x - prev.x, p.z - prev.z); prev = p; });
+      want = c.kind === 'crawl' ? c.maxSpeed : c.dashing ? 2.4 : left > 4 ? 1.43 : c.maxSpeed;
+    } else c.dashing = false;
+    c.speed += (want - c.speed) * Math.min(1, dt * 6);
+    if (c.path.length) stepToward(c, c.path[0].x, c.path[0].z, c.speed, dt, c.dashing ? 14 : 7);
+  } else {
+    // follow the chosen character, each in their own spot behind them
+    // behind the leader normally; beside them when flying or in the close-up cameras, so nobody blocks the view
+    const side = flying || camMode === 'behind' || camMode === 'eyes';
+    const order = cast.filter(x => x !== active).indexOf(c);
+    const slot = side ? V().set(order === 0 ? 1.35 : -1.35, 0, -0.1) : c.slot;
+    const off = slot.clone().applyAxisAngle(V().set(0, 1, 0), active.group.rotation.y);
+    const goal = constrain(active.group.position.clone().add(off)).q;
+    const d = Math.hypot(goal.x - c.group.position.x, goal.z - c.group.position.z);
+    want = d < 0.15 ? 0 : c.kind === 'crawl' ? (d > 0.3 ? c.maxSpeed : 0.33) : d > 2.6 ? 1.43 : Math.min(0.72, 0.33 + d * 0.45);
+    c.speed += (want - c.speed) * Math.min(1, dt * 4);
+    if (c.speed > 0.02) stepToward(c, goal.x, goal.z, c.speed, dt);
+    else faceToward(c, active.group.position, dt);
+  }
+  physics(c, dt);
+}
+function animateWalker(c, dt) {
+  if (!c.ready) return;
+  const lean = c.flyY > 0.4 ? 1.3 : c.swimming ? 1.2 : 0;
+  c.model.rotation.x += (lean - c.model.rotation.x) * Math.min(1, dt * 4);
+  c.model.position.y += ((lean ? (c.height || 1.15) * 0.3 : 0) - c.model.position.y) * Math.min(1, dt * 4);
+  if (c.busy) { c.mix.update(dt); return; }
+  const runW = c.walkIsRun ? 1 : Math.max(0, Math.min(1, (c.speed - 0.87) / 0.45));
+  if (!c.walkIsRun) { c.run.setEffectiveWeight(runW); c.walk.setEffectiveWeight(1 - runW); }
+  const moving = c.speed > 0.04 || c.swimming || c.flyY > 0.4;
+  const rate = c.walkIsRun ? c.speed / 1.8 : (runW > 0.5 ? c.speed / 1.8 : c.speed / 0.82);
+  c.mix.update(moving ? dt * Math.max(0.35, rate) : 0);
+  if (!moving) { c.walk.time *= 0.85; c.run.time *= 0.85; c.mix.update(0); }
+}
+// ---------- joysticks: left moves, right looks ----------
+const joy = { on: false, x: 0, y: 0, id: null }, look = { on: false, x: 0, y: 0, id: null };
+function makeStick(joy, elId, knobId) {
+  const el = document.getElementById(elId), knob = document.getElementById(knobId), R = 50;
+  const upd = e => {
+    const r = el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    let dx = e.clientX - cx, dy = e.clientY - cy; const m = Math.hypot(dx, dy);
+    if (m > R) { dx *= R / m; dy *= R / m; }
+    joy.x = dx / R; joy.y = dy / R; knob.style.transform = `translate(${dx}px,${dy}px)`;
+  };
+  el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); joy.on = true; joy.id = e.pointerId; el.setPointerCapture(e.pointerId); el.classList.add('on'); upd(e); document.getElementById('hint').style.opacity = 0; });
+  el.addEventListener('pointermove', e => { if (joy.on && e.pointerId === joy.id) upd(e); });
+  const end = e => { if (e.pointerId !== joy.id) return; joy.on = false; joy.x = joy.y = 0; joy.id = null; el.classList.remove('on'); knob.style.transform = ''; };
+  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+}
+makeStick(joy, 'stick', 'knob'); makeStick(look, 'camStick', 'camKnob');
+document.getElementById('jumpBtn').addEventListener('click', jump);
+document.getElementById('skyBtn').addEventListener('click', () => { dayClock = nightAmt > 0.5 ? 0.02 : 0.52; });
+document.getElementById('flyBtn').addEventListener('click', toggleFly);
+addEventListener('keydown', e => { if (e.code === 'Space') { e.preventDefault(); jump(); } });
+function joyDirection() {
+  // push up = away from the camera, push right = camera's right
+  const fwd = V(); camera.getWorldDirection(fwd); fwd.y = 0; fwd.normalize();
+  const right = V().crossVectors(fwd, V().set(0, 1, 0)).normalize();
+  return right.multiplyScalar(joy.x).addScaledVector(fwd, -joy.y);
+}
+
+// ---------- tapping ----------
+const marker = new THREE.Mesh(new THREE.RingGeometry(0.14, 0.22, 28), new THREE.MeshBasicMaterial({ color: 0x8a4b00, transparent: true }));
+marker.rotation.x = -Math.PI / 2; marker.visible = false; scene.add(marker);
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(), ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+let downAt = null;
+renderer.domElement.addEventListener('pointerdown', e => { downAt = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+renderer.domElement.addEventListener('pointerup', e => {
+  if (!downAt) return;
+  const moved = Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y), quick = performance.now() - downAt.t < 350;
+  downAt = null; if (moved > 10 || !quick) return;
+  ptr.set(e.clientX / W() * 2 - 1, -e.clientY / H() * 2 + 1);
+  ray.setFromCamera(ptr, camera);
+  document.getElementById('hint').style.opacity = 0;
+  // tapped a character? pick them, or if already picked, do their surprise move
+  let tapped = null, best = Infinity;
+  cast.forEach(c => {
+    const h = c.kind === 'crawl' ? 0.25 : 0.6, r = c.kind === 'crawl' ? 0.35 : 0.42;
+    const d = ray.ray.distanceSqToPoint(c.group.position.clone().add(V().set(0, h, 0)));
+    if (d < r * r && d < best) { best = d; tapped = c; }
+  });
+  if (tapped) { if (tapped === active) specialMove(tapped); else select(tapped); return; }
+  const hitS = ray.intersectObjects(signs.map(x => x.sp), false)[0];
+  if (hitS) { const sg = signs.find(x => x.sp === hitS.object); if (sg.lane === 1) goReading(); else if (sg.lane >= 2) goTrail(trails[sg.lane]); else routeTo(letters[Math.min(nextIdx, ABC.length - 1)].g.position.clone()); return; }
+  const bushHit = ray.intersectObjects(bushes.map(b => b.g), true)[0];
+  if (bushHit) { const b = bushes.find(b => { let o = bushHit.object; while (o) { if (o === b.g) return true; o = o.parent; } return false; }); if (b) { const dir = V().subVectors(active.group.position, b.p).setY(0).normalize(); routeTo(b.p.clone().addScaledVector(dir, 0.85)); return; } }
+  const trailSprites = [...numTrail.items, ...shapeTrail.items, ...colorTrail.items];
+  const hitT = ray.intersectObjects(trailSprites.map(x => x.sp), false)[0];
+  if (hitT) { routeTo(trailSprites.find(x => x.sp === hitT.object).g.position.clone()); return; }
+  const hitW = ray.intersectObjects(stations.map(x => x.sp), false)[0];
+  if (hitW) { routeTo(stations.find(x => x.sp === hitW.object).g.position.clone()); return; }
+  const hitL = ray.intersectObjects(letters.map(it => it.sp), false)[0];
+  if (hitL) { const it = letters.find(l => l.sp === hitL.object); routeTo(it.g.position.clone()); return; }
+  const p = ray.ray.intersectPlane(ground, V()); if (!p) return;
+  // keep taps sensible: no farther than the haze
+  routeTo(p);
+});
+// camera: above (follows from overhead), behind (3rd person, low over the shoulder), eyes (first person), free (look anywhere)
+const CAM_MODES = [['above', '🎥 Above'], ['behind', '🎥 Behind'], ['eyes', '👀 Eyes'], ['free', '🎥 Free']];
+let camMode = 'above', camYaw = 0, hiddenChar = null, lookYaw = 0, lookPitch = 0;
+const GOLD_GLOW = new THREE.Color(0x5a3a08), NO_GLOW = new THREE.Color(0x000000);
+const followBtn = document.getElementById('followBtn');
+followBtn.addEventListener('click', () => {
+  const k = (CAM_MODES.findIndex(m => m[0] === camMode) + 1) % CAM_MODES.length;
+  setCam(CAM_MODES[k][0]);
+});
+function setCam(mode) {
+  camMode = mode; followBtn.textContent = CAM_MODES.find(m => m[0] === mode)[1];
+  const ap = active.group.position;
+  camYaw = active.group.rotation.y;
+  controls.enabled = mode === 'above' || mode === 'free';
+  if (mode === 'above') {
+    controls.target.set(ap.x, ap.y + 0.4, ap.z);
+    camera.position.set(ap.x - Math.sin(camYaw) * 3.2, 4.4, ap.z - Math.cos(camYaw) * 3.2);
+    controls.maxPolarAngle = 1.05;
+  }
+  if (mode === 'free') controls.maxPolarAngle = Math.PI * 0.49;
+}
+function updateCamera(dt) {
+  const ap = active.group.position, crawl = active.kind === 'crawl';
+  // show everyone again, except the one whose eyes we look through
+  const hide = camMode === 'eyes' ? active : null;
+  if (hiddenChar !== hide) { if (hiddenChar) hiddenChar.group.visible = true; if (hide) hide.group.visible = false; hiddenChar = hide; }
+  // right stick: orbit the overhead cameras, or turn your head in the close-up ones
+  if ((camMode === 'above' || camMode === 'free') && look.on) {
+    const off = camera.position.clone().sub(controls.target), sph = new THREE.Spherical().setFromVector3(off);
+    sph.theta -= look.x * dt * 1.8;
+    sph.phi = Math.max(0.2, Math.min(controls.maxPolarAngle, sph.phi + look.y * dt * 1.2));
+    camera.position.copy(controls.target).add(V().setFromSpherical(sph));
+  }
+  if (camMode === 'behind' || camMode === 'eyes') {
+    if (look.on) { lookYaw = Math.max(-2.6, Math.min(2.6, lookYaw - look.x * dt * 2.0)); lookPitch = Math.max(-0.6, Math.min(0.7, lookPitch - look.y * dt * 1.4)); }
+    else { lookYaw *= 1 - Math.min(1, dt * 1.5); lookPitch *= 1 - Math.min(1, dt * 1.5); }
+  }
+  if (camMode === 'above') {
+    const tgt = ap.clone(); tgt.y += crawl ? 0.3 : 0.6;
+    const shift = tgt.sub(controls.target).multiplyScalar(Math.min(1, dt * 3));
+    controls.target.add(shift); camera.position.add(shift);
+    controls.update(); return;
+  }
+  if (camMode === 'free') { controls.update(); return; }
+  // smoothly turn the camera to face where the character faces
+  let diff = active.group.rotation.y - camYaw; diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+  camYaw += diff * Math.min(1, dt * (camMode === 'eyes' ? 6 : 3));
+  const yaw = camYaw + lookYaw, fx = Math.sin(yaw), fz = Math.cos(yaw);
+  let want, lookAt;
+  if (camMode === 'behind') {
+    const air = active.flyY > 0.4, back = air ? 3.4 : crawl ? 2.1 : 2.6, up = air ? 1.1 : crawl ? 1.0 : 1.55;
+    want = V().set(ap.x - fx * back, ap.y + up, ap.z - fz * back);
+    lookAt = V().set(ap.x + fx * 1.6, ap.y + (air ? 0.15 : crawl ? 0.35 : 0.75) + lookPitch * 2, ap.z + fz * 1.6);
+  } else {
+    const eye = crawl ? 0.42 + Math.sin(crawlT) * 0.015 : (active.height || 1.15) * 0.9;
+    want = V().set(ap.x + fx * 0.12, ap.y + eye, ap.z + fz * 0.12);
+    lookAt = V().set(ap.x + fx * 3, ap.y + eye - 0.25 + lookPitch * 3, ap.z + fz * 3);
+  }
+  camera.position.lerp(want, Math.min(1, dt * (camMode === 'eyes' ? 12 : 5)));
+  camera.lookAt(lookAt);
+}
+
+// ---------- animate ----------
+const clock = new THREE.Clock(); let crawlT = 0;
+function tick() {
+  const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+  cast.forEach(c => moveChar(c, dt));
+  const moving = babyChar.speed > 0.05;
+  if (moving) crawlT += dt * 7 * Math.max(0.5, babyChar.speed / 1.0);
+  if (rig) { if (casting) mixer.update(dt); else if (babyChar.flyY > 0.45) poseFly(clock.elapsedTime); else poseCrawl(crawlT, moving); }
+  else stand.position.y = 0.22 + Math.sin(t * 3) * 0.02;
+
+  // the floor and the light travel with the baby, so the gold never runs out
+  const ap = active.group.position;
+  floor.position.x = Math.round(ap.x / SNAP) * SNAP;
+  floor.position.z = Math.round(ap.z / SNAP) * SNAP;
+  updateSky(dt, ap);
+
+  // motes drift around the baby, wrapping as she crawls
+  const mp = moteGeo.attributes.position;
+  for (let i = 0; i < MOTES; i++) {
+    let x = mp.getX(i), z = mp.getZ(i);
+    if (x - ap.x > 15) x -= 30; if (x - ap.x < -15) x += 30;
+    if (z - ap.z > 15) z -= 30; if (z - ap.z < -15) z += 30;
+    mp.setXYZ(i, x + Math.sin(t * 0.3 + moteSeed[i]) * 0.003, motePos[i * 3 + 1] + Math.sin(t * 0.8 + moteSeed[i]) * 0.15, z);
+  }
+  mp.needsUpdate = true;
+  motes.material.opacity = 0.6 + Math.sin(t * 1.5) * 0.3;
+
+  waterMat.uniforms.time.value = t;
+  animateWalker(quetz, dt); animateWalker(tupac, dt);
+  splashes.forEach((sp, k) => { sp.material.opacity = 0.45 + Math.sin(t * 6 + k) * 0.2; sp.material.size = 0.1 + Math.sin(t * 9 + k * 2) * 0.03; });
+  const near = o => { const d = camera.position.distanceTo(o.getWorldPosition(_a)); return Math.max(0, Math.min(1, (d - 0.9) / 1.2)); };
+  letters.forEach((it, i) => {
+    const isNext = i === nextIdx;
+    it.sp.position.y = 0.95 + Math.sin(t * 1.8 + it.seed) * 0.08;
+    const flick = Math.random() < 0.02 ? 0.45 : 1;
+    it.mat.opacity = (it.done ? 0.85 : isNext ? 0.9 + Math.sin(t * 5) * 0.1 : 0.55) * flick * near(it.sp);
+    const sc = isNext ? 1.15 + Math.sin(t * 4) * 0.06 : 1;
+    it.sp.scale.set(0.62 * sc, 0.78 * sc, 1);
+    it.cone.material.opacity = isNext ? 0.2 : 0.08;
+    it.disc.rotation.z = t * (isNext ? 2 : 0.6);
+    const d = Math.hypot(ap.x - it.g.position.x, ap.z - it.g.position.z);
+    if (d < 0.45 && (!it.lastSaid || t - it.lastSaid > 4)) reachLetter(it);
+  });
+  stations.forEach((st, i) => {
+    const isNext = i === readIdx;
+    st.sp.position.y = 1.15 + Math.sin(t * 1.6 + st.seed) * 0.07;
+    const sc = isNext ? 1.08 + Math.sin(t * 4) * 0.04 : 1; st.sp.scale.set(1.15 * sc, 0.94 * sc, 1);
+    st.mat.opacity = (st.done || isNext ? 0.95 : 0.6) * (Math.random() < 0.015 ? 0.5 : 1) * near(st.sp);
+    st.cone.material.opacity = isNext ? 0.18 : 0.07; st.disc.rotation.z = t * (isNext ? 2 : 0.6);
+    const d = Math.hypot(ap.x - st.g.position.x, ap.z - st.g.position.z);
+    if (d < 0.6 && t - st.lastSaid > 6) readWord(st);
+  });
+  [numTrail, shapeTrail, colorTrail].forEach(tr => tr.items.forEach((it, i) => {
+    const isNext = i === tr.idx;
+    it.sp.position.y = 1.1 + Math.sin(t * 1.6 + it.seed) * 0.07;
+    const sc = isNext ? 1.08 + Math.sin(t * 4) * 0.04 : 1; it.sp.scale.set(1.1 * sc, 0.9 * sc, 1);
+    it.mat.opacity = (it.done || isNext ? 0.95 : 0.6) * (Math.random() < 0.015 ? 0.5 : 1) * near(it.sp);
+    it.cone.material.opacity = isNext ? 0.18 : 0.07; it.disc.rotation.z = t * (isNext ? 2 : 0.6);
+    if (Math.hypot(ap.x - it.g.position.x, ap.z - it.g.position.z) < 0.6 && t - it.lastSaid > 7) reachTrailItem(tr, it);
+  }));
+  oceanMat.uniforms.time.value = t;
+  updateGarden(t, dt);
+  ocean.position.x = ap.x; ocean.position.z = ap.z;
+  cast.forEach(c => { if (!c.swimming) return; c.rip = (c.rip || 0) + dt * Math.max(0.2, c.speed); if (c.rip > 0.35) { c.rip = 0; addRipple(c.group.position.x, c.group.position.z, 1.4); } });
+  portals.forEach((pt, k) => {
+    pt.swirl.rotation.z = -t * 1.6; pt.beam.material.opacity = 0.12 + Math.sin(t * 3 + k) * 0.05;
+    if (active.swimming && Math.hypot(ap.x - pt.g.position.x, ap.z - pt.g.position.z) < 1.4) teleportHome();
+  });
+  for (let i = ripples.length - 1; i >= 0; i--) {
+    const r = ripples[i], u = r.userData; u.life -= dt * 0.8;
+    r.scale.setScalar(1 + (1 - u.life) * 7 * u.size); r.material.opacity = Math.max(0, u.life) * 0.55;
+    if (u.life <= 0) { scene.remove(r); r.material.dispose(); ripples.splice(i, 1); }
+  }
+  signs.forEach((sg, k) => { sg.sp.position.y = 1.9 + Math.sin(t * 1.4 + k) * 0.05; sg.sp.material.opacity = near(sg.sp); });
+  if ((tick.f = (tick.f || 0) + 1) % 20 === 0) showNext();
+  for (let i = burst.length - 1; i >= 0; i--) {
+    const sp = burst[i], u = sp.userData; u.life -= dt; u.v.y -= dt * 0.9;
+    sp.position.addScaledVector(u.v, dt); sp.material.opacity = Math.max(0, Math.min(1, u.life));
+    if (u.life <= 0) { scene.remove(sp); burst.splice(i, 1); }
+  }
+  if (marker.visible) { marker.material.opacity -= dt * 0.7; marker.scale.setScalar(1 + (1 - marker.material.opacity) * 0.6); if (marker.material.opacity <= 0) marker.visible = false; }
+
+  updateCamera(dt);
+  renderer.render(scene, camera);
+  requestAnimationFrame(tick);
+}
+document.getElementById('loading').remove();
+tick();
+addEventListener('resize', () => { camera.aspect = W() / H(); camera.updateProjectionMatrix(); renderer.setSize(W(), H()); });
+}
+</script>
+</body>
+</html>
