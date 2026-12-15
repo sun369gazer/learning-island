@@ -36,7 +36,7 @@ canvas{display:block;touch-action:none}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script>
-{
+(function () { // wrapped in a function so older iPhones (iOS 14) can see every helper
 const BABY_FILE = 'models/Mictecacihuatl.glb';  // the baby model (Mictecacihuatl.glb)
 const W = () => innerWidth, H = () => innerHeight;
 
@@ -516,7 +516,7 @@ document.getElementById('loading').remove();
 tick();
 
 addEventListener('resize', () => { camera.aspect = W() / H(); camera.updateProjectionMatrix(); renderer.setSize(W(), H()); });
-}
+})();
 </script>
 </body>
 </html>
