@@ -121,6 +121,8 @@ const BABY_FILE = 'models/Mictecacihuatl.glb'; // the baby model (Mictecacihuatl
 const W = () => innerWidth, H = () => innerHeight;
 const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
 const rnd = n => Math.floor(Math.random() * n);
+const FLY_UP = 35 * Math.PI / 180;  // how much higher players angle up while flying
+const SWIM_LEAN = 0, SWIM_LIFT = 0.3, BABY_SWIM_LIFT = 0.2;  // tilt and lift added on top of the swim animation
 
 // ---------- renderer, scene, camera ----------
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -399,6 +401,15 @@ function poseCrawl(phase, moving) {
   rig.model.updateMatrixWorld(true);
   const ys = [b.lHa, b.rHa, b.lCa, b.rCa].map(o => o.getWorldPosition(_a).y);
   holder.position.y += baby.position.y + 0.035 - Math.min(...ys);
+}
+// swimming: the baby uses the same swim animation as everyone else
+let babySwimClip = null, babySwim = null;
+function poseSwim(dt) {
+  if (!babySwim) babySwim = mixer.clipAction(babySwimClip);
+  if (!babySwim.isRunning()) { rig.rest.forEach(([bone, q]) => bone.quaternion.copy(q)); babySwim.reset().play(); }
+  rig.holder.rotation.set(0, 0, 0); rig.holder.position.set(0, BABY_SWIM_LIFT, 0);
+  babySwim.timeScale = 0.8 + Math.min(0.6, babyChar.speed);
+  mixer.update(dt);
 }
 const burst = [];
 function castSpell() {
@@ -1053,6 +1064,14 @@ function addTankTop(model) {
   shirt.bind(body.skeleton, body.bindMatrix);
 }
 // Dad's armour skin: stand him on the ground and put his sabers and sun back in his hands and over his head
+// one swimming animation shared by everyone (from Mictecacihuatl_2.glb): only the turning of each bone is used, so it fits every body size
+const SWIM_CLIP = new Promise(res => new THREE.GLTFLoader().load('models/swim.glb', g => {
+  const clip = g.animations.find(a => /swim/i.test(a.name));
+  if (!clip) return res(null);
+  clip.tracks = clip.tracks.filter(tr => /\.quaternion$/.test(tr.name)); clip.resetDuration();
+  res(clip);
+}, undefined, () => res(null)));
+SWIM_CLIP.then(clip => { babySwimClip = clip; });
 const DAD_PROPS = new Promise(res => new THREE.GLTFLoader().load('models/dad_props.glb', g => res(g.scene), undefined, () => res(null)));
 function prepDad(model) {
   const bone = n => { let b = null; model.traverse(o => { if (!b && o.isBone && o.name === n) b = o; }); return b; };
@@ -1099,6 +1118,7 @@ function makeWalker(o) {
     const fl = find(o.flyRe);
     if (fl) { c.fly = mix.clipAction(fl); c.fly.play(); c.fly.setEffectiveWeight(0); }
     mix.addEventListener('finished', e => { if (e.action === c.special || e.action === c.special2) { e.action.stop(); c.busy = false; } });
+    SWIM_CLIP.then(clip => { if (clip) { c.swim = mix.clipAction(clip); c.swim.play(); c.swim.setEffectiveWeight(0); } });
     c.mix = mix; c.ready = true;
   }, undefined, () => {});
   return c;
@@ -1362,11 +1382,20 @@ function animateWalker(c, dt) {
   if (!c.ready) return;
   if (c.wingsWanted && !c.wings) addWings(c);
   const flyAnim = c.fly && c.flyY > 0.4;
-  const lean = flyAnim ? 0 : c.flyY > 0.4 ? 1.3 : c.swimming ? 1.2 : 0;
+  // in the air every player is tilted FLY_UP (35°) higher, head up
+  const lean = flyAnim ? -FLY_UP : c.flyY > 0.4 ? 1.3 - FLY_UP : c.swimming ? 1.2 : 0;
   if (c.fly) c.fly.setEffectiveWeight(flyAnim ? 1 : 0);
-  if (flyAnim && !c.busy) { c.walk.setEffectiveWeight(0); if (!c.walkIsRun) c.run.setEffectiveWeight(0); c.mix.update(dt); return; }
+  const swimAnim = c.swim && c.swimming && !(c.flyY > 0.4);
+  if (c.swim) c.swim.setEffectiveWeight(swimAnim ? 1 : 0);
+  if (swimAnim && !c.busy) {
+    c.walk.setEffectiveWeight(0); if (!c.walkIsRun) c.run.setEffectiveWeight(0);
+    c.model.rotation.x += (SWIM_LEAN - c.model.rotation.x) * Math.min(1, dt * 4);
+    c.model.position.y += (SWIM_LIFT * (c.height || 1.15) - c.model.position.y) * Math.min(1, dt * 4);
+    c.swim.timeScale = 0.8 + Math.min(0.6, c.speed); c.mix.update(dt); return;
+  }
   c.model.rotation.x += (lean - c.model.rotation.x) * Math.min(1, dt * 4);
-  c.model.position.y += ((lean ? (c.height || 1.15) * 0.3 : 0) - c.model.position.y) * Math.min(1, dt * 4);
+  if (flyAnim && !c.busy) { c.walk.setEffectiveWeight(0); if (!c.walkIsRun) c.run.setEffectiveWeight(0); c.mix.update(dt); return; }
+  c.model.position.y += ((lean > 0.5 ? (c.height || 1.15) * 0.3 : 0) - c.model.position.y) * Math.min(1, dt * 4);
   if (c.busy) { c.mix.update(dt); return; }
   const runW = c.walkIsRun ? 1 : Math.max(0, Math.min(1, (c.speed - 0.87) / 0.45));
   if (!c.walkIsRun) { c.run.setEffectiveWeight(runW); c.walk.setEffectiveWeight(1 - runW); }
@@ -1404,7 +1433,7 @@ function updateFlyForms(dt, t) {
       // bank into turns and drift gently
       const turn = Math.atan2(Math.sin(c.group.rotation.y - (c.lastYaw ?? c.group.rotation.y)), Math.cos(c.group.rotation.y - (c.lastYaw ?? c.group.rotation.y))) / Math.max(dt, 0.001);
       c.flyWrap.rotation.z += (Math.max(-0.6, Math.min(0.6, -turn * 0.25)) - c.flyWrap.rotation.z) * Math.min(1, dt * 3);
-      c.flyWrap.rotation.x = Math.sin(t * 1.7 + k) * 0.06 + Math.min(0.25, c.speed * 0.15);
+      c.flyWrap.rotation.x = Math.sin(t * 1.7 + k) * 0.06 + Math.min(0.25, c.speed * 0.15) - FLY_UP;
       c.flyWrap.position.y = c.flyLift + Math.sin(t * 2.3 + k) * 0.05;
     }
     c.lastYaw = c.group.rotation.y;
@@ -1570,7 +1599,9 @@ function tick() {
   cast.forEach(c => moveChar(c, dt));
   const moving = babyChar.speed > 0.05;
   if (moving) crawlT += dt * 7 * Math.max(0.5, babyChar.speed / 1.0);
-  if (rig) { if (casting) mixer.update(dt); else if (babyChar.flyY > 0.45) poseFly(clock.elapsedTime); else poseCrawl(crawlT, moving); }
+  const babySwimming = rig && mixer && babySwimClip && babyChar.swimming && !(babyChar.flyY > 0.45) && !casting;
+  if (babySwimming) poseSwim(dt); else if (babySwim && babySwim.isRunning()) babySwim.stop();
+  if (rig && !babySwimming) { if (casting) mixer.update(dt); else if (babyChar.flyY > 0.45) poseFly(clock.elapsedTime); else poseCrawl(crawlT, moving); }
   else stand.position.y = 0.22 + Math.sin(t * 3) * 0.02;
 
   // the floor and the light travel with the baby, so the gold never runs out
