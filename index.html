@@ -68,6 +68,24 @@ canvas{display:block;touch-action:none}
 </head>
 <body>
 <div id="loading">Growing the grass…</div>
+<script>
+// if anything stops the game from starting, show why on the loading screen instead of hanging
+(function () {
+  var shown = false;
+  function report(msg) {
+    var el = document.getElementById('loading'); if (!el || shown) return; shown = true;
+    el.style.cssText += ';padding:24px;text-align:center;line-height:1.4;font-size:16px';
+    el.innerHTML = '<div>Oops, the grass could not grow.<br><small style="font-weight:400;opacity:.8">Please screenshot this for Dad:</small><br><code style="font-size:13px;font-weight:400;word-break:break-word">' +
+      String(msg).replace(/[<>&]/g, '') + '</code><br><small style="font-weight:400">' + navigator.userAgent.replace(/[<>&]/g, '') + '</small></div>';
+  }
+  window.addEventListener('error', function (e) {
+    var t = e.target;
+    if (t && t !== window && (t.src || t.href)) { report('Could not load ' + (t.src || t.href)); return; }
+    report((e.message || 'Error') + (e.lineno ? ' (line ' + e.lineno + ')' : ''));
+  }, true);
+  setTimeout(function () { if (document.getElementById('loading') && !shown && typeof THREE === 'undefined') report('3D engine (three.js) did not load'); }, 15000);
+})();
+</script>
 <button class="skyBtn" id="skyBtn" aria-label="Skip to day or night">☀️</button>
 <button class="skyBtn" id="gearBtn" aria-label="Camera settings" aria-controls="camPanel" aria-expanded="false">⚙️</button>
 <div id="camPanel" role="dialog" aria-label="Camera settings" hidden>
