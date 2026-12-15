@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Level 1 · Learning Island</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Mora Tellez Family Learning Game</title>
 <meta name="claude:search" content="Level one of a gentle 3D baby game: an endless, empty golden floor that stretches to the horizon in every direction. Tap anywhere and the baby crawls there; tap the baby for a burst of magic sparkles. Like an open sandbox or dream world.">
 <style>
 /* VOICE: calm, dreamlike, wide open
@@ -12,48 +12,85 @@
    COLOUR and TYPE: polished gold, warm ivory haze, deep amber accents; rounded system type
    LAYOUT: canvas fills the screen, badge + hint on top, buttons bottom */
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;height:100%;overflow:hidden;background:#bfe6ff;font-family:ui-rounded,"SF Pro Rounded",system-ui,sans-serif;color:#4a3410}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;background:#bfe6ff;font-family:ui-rounded,"SF Pro Rounded",system-ui,sans-serif;color:#4a3410}
+body{position:fixed;inset:0}
+button,a{touch-action:manipulation}
 canvas{display:block;touch-action:none}
-.top{position:fixed;top:max(12px,env(safe-area-inset-top));left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
+.top{position:fixed;top:max(10px,env(safe-area-inset-top));left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:7px;pointer-events:none}
+.row{display:flex;gap:8px;align-items:center}
 .badge{background:#4a3410;color:#ffd770;border-radius:999px;padding:6px 14px;font-size:14px;font-weight:700;letter-spacing:.02em}
-.hint{background:#fff8e8e6;border-radius:999px;padding:10px 18px;font-size:16px;font-weight:600;box-shadow:0 4px 14px #0002;transition:opacity .6s;white-space:nowrap}
-.bar{position:fixed;bottom:max(16px,env(safe-area-inset-bottom));left:0;right:0;display:flex;justify-content:center;gap:12px;flex-wrap:wrap;padding:0 12px}
-.bar button,.bar a{font:inherit;font-size:17px;font-weight:700;border:0;border-radius:999px;padding:14px 20px;min-height:50px;background:#fff8e8;color:#4a3410;box-shadow:0 5px 0 #0002;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+.hint{background:#fff8e8e6;border-radius:18px;padding:8px 14px;font-size:15px;font-weight:600;box-shadow:0 4px 14px #0002;transition:opacity .6s;max-width:calc(100vw - 32px);text-align:center}
+.bar{position:fixed;bottom:max(10px,env(safe-area-inset-bottom));left:0;right:0;display:flex;justify-content:center;gap:6px;flex-wrap:nowrap;padding:0 8px}
+.bar button,.bar a{font:inherit;font-size:14px;font-weight:700;border:0;border-radius:999px;padding:8px 12px;min-height:40px;white-space:nowrap;flex:0 0 auto;background:#fff8e8;color:#4a3410;box-shadow:0 3px 0 #0002;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
 .bar button:active,.bar a:active{transform:translateY(3px);box-shadow:0 2px 0 #0002}
 .bar :focus-visible{outline:3px solid #b8860b;outline-offset:3px}
-.next{background:#0b2a3acc;color:#8ff3ff;border-radius:18px;padding:6px 16px;font-size:22px;font-weight:800;letter-spacing:.04em;text-shadow:0 0 10px #4fe3ff;min-height:0}
+.next{background:#0b2a3acc;color:#8ff3ff;border-radius:18px;padding:4px 14px;font-size:20px;font-weight:800;letter-spacing:.04em;text-shadow:0 0 10px #4fe3ff;min-height:0}
 .next:empty{display:none}
 .berries{background:#3a1340cc;color:#f3d7ff;border-radius:999px;padding:4px 12px;font-size:15px;font-weight:800}
 .berries.pop{animation:pop .4s}
 @keyframes pop{50%{transform:scale(1.35)}}
-.cast{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;pointer-events:auto;padding:0 10px}
-.cast button{font:inherit;font-size:15px;font-weight:700;border:0;border-radius:999px;padding:9px 14px;min-height:44px;background:#fff8e8;color:#4a3410;box-shadow:0 4px 0 #0002;cursor:pointer;display:inline-flex;align-items:center;gap:7px}
+.cast{display:flex;gap:6px;flex-wrap:nowrap;justify-content:flex-start;pointer-events:auto;padding:4px 10px 6px;max-width:calc(100% - 52px);overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity;margin-right:52px;align-self:flex-start;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}
+.cast::-webkit-scrollbar{display:none}
+.cast button{font:inherit;font-size:13px;font-weight:700;border:0;border-radius:999px;padding:6px 11px;min-height:36px;flex:0 0 auto;white-space:nowrap;scroll-snap-align:start;background:#fff8e8;color:#4a3410;box-shadow:0 4px 0 #0002;cursor:pointer;display:inline-flex;align-items:center;gap:7px}
 .cast button i{width:12px;height:12px;border-radius:50%;background:var(--c)}
 .cast button[aria-pressed=true]{background:#4a3410;color:#ffd770;box-shadow:0 4px 0 #b8860b}
 .cast button:focus-visible{outline:3px solid #b8860b;outline-offset:3px}
-.stick{position:fixed;left:max(18px,env(safe-area-inset-left));bottom:calc(max(16px,env(safe-area-inset-bottom)) + 142px);width:130px;height:130px;border-radius:50%;background:radial-gradient(circle,#fff8e855 0 55%,#fff8e8aa 56% 100%);border:3px solid #fff8e8;box-shadow:0 6px 18px #0003;touch-action:none;z-index:3}
-.knob{position:absolute;left:50%;top:50%;width:60px;height:60px;margin:-30px 0 0 -30px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3c4,#e7b53c 60%,#a8741a);box-shadow:0 4px 10px #0004,inset 0 -3px 6px #0003;transition:transform .12s}
+.stick{position:fixed;left:max(18px,env(safe-area-inset-left));bottom:calc(max(10px,env(safe-area-inset-bottom)) + 74px);width:92px;height:92px;border-radius:50%;background:radial-gradient(circle,#fff8e855 0 55%,#fff8e8aa 56% 100%);border:3px solid #fff8e8;box-shadow:0 6px 18px #0003;touch-action:none;z-index:3}
+.knob{position:absolute;left:50%;top:50%;width:42px;height:42px;margin:-21px 0 0 -21px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3c4,#e7b53c 60%,#a8741a);box-shadow:0 4px 10px #0004,inset 0 -3px 6px #0003;transition:transform .12s}
 .stick.on .knob{transition:none}
 .stick.cam{left:auto;right:max(18px,env(safe-area-inset-right))}
 .stick.cam .knob{background:radial-gradient(circle at 35% 30%,#e6fbff,#5cc8e6 60%,#1f7f9c)}
-.stick .lbl{position:absolute;left:0;right:0;bottom:-24px;text-align:center;font-size:13px;font-weight:800;color:#4a3410;text-shadow:0 1px 0 #fff8e8}
-.skyBtn{position:fixed;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));width:48px;height:48px;border-radius:50%;border:0;font-size:24px;background:#fff8e8;box-shadow:0 4px 0 #0002;cursor:pointer;z-index:4}
+.stick .lbl{position:absolute;left:0;right:0;bottom:-20px;text-align:center;font-size:11px;font-weight:800;color:#4a3410;text-shadow:0 1px 0 #fff8e8}
+.skyBtn{position:fixed;top:max(10px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));width:40px;height:40px;border-radius:50%;border:0;font-size:20px;background:#fff8e8;box-shadow:0 4px 0 #0002;cursor:pointer;z-index:4}
 .skyBtn:focus-visible{outline:3px solid #b8860b;outline-offset:3px}
+#gearBtn{top:calc(max(10px,env(safe-area-inset-top)) + 48px)}
+#camPanel{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(340px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow-y:auto;background:#fff8e8;border-radius:20px;box-shadow:0 12px 40px #0006;padding:16px 18px 14px;z-index:6;font-size:15px}
+#camPanel[hidden]{display:none}
+#camPanel h2{margin:0 0 10px;font-size:18px;display:flex;justify-content:space-between;align-items:center}
+#camPanel h2 button{border:0;background:#4a3410;color:#ffd770;border-radius:999px;width:34px;height:34px;font-size:17px;cursor:pointer}
+#camPanel label{display:block;margin:10px 0 2px;font-weight:700}
+#camPanel label span{float:right;font-weight:600;color:#8a6a2a}
+#camPanel input[type=range]{width:100%;accent-color:#b8860b;height:28px}
+#camPanel .tog{display:flex;align-items:center;justify-content:space-between;margin:12px 0 0;font-weight:700}
+#camPanel .tog input{width:22px;height:22px;accent-color:#b8860b}
+#camPanel .modes{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+#camPanel .modes button,#camReset{font:inherit;font-size:14px;font-weight:700;border:0;border-radius:999px;padding:7px 12px;background:#efe1bf;color:#4a3410;cursor:pointer}
+#camPanel .modes button[aria-pressed=true]{background:#4a3410;color:#ffd770}
+#camReset{margin-top:14px;width:100%}
 #loading{position:fixed;inset:0;display:grid;place-items:center;font-size:20px;font-weight:700;background:#bfe6ff;z-index:5}
+.badge{display:none}
+/* small phones (iPhone SE / mini, or the app's shorter view) */
+@media (max-width:380px){.bar button,.bar a{font-size:13px;padding:7px 10px}.cast button{font-size:12px;padding:5px 9px;gap:5px}.stick{width:80px;height:80px}.knob{width:38px;height:38px;margin:-19px 0 0 -19px}}
+@media (max-height:640px){.next{font-size:17px}.berries{font-size:13px}.hint{font-size:14px;padding:6px 12px}}
+/* phone on its side: one slim strip on top, sticks down in the corners */
+@media (max-height:460px){.top{gap:5px}.cast{margin-left:0;align-self:center;max-width:calc(100% - 112px)}.stick{bottom:max(10px,env(safe-area-inset-bottom));width:84px;height:84px}.stick .lbl{display:none}.bar{left:120px;right:120px;flex-wrap:wrap}.hint{font-size:13px}}
 </style>
 </head>
 <body>
 <div id="loading">Growing the grass…</div>
 <button class="skyBtn" id="skyBtn" aria-label="Skip to day or night">☀️</button>
-<div class="top"><span class="badge">Level 1 · Learning Island</span><div class="cast" id="cast" role="group" aria-label="Choose a character"></div><span class="hint" id="hint">Pick a character, then tap a glowing letter</span><span class="next" id="next"></span><span class="berries" id="berries">🫐 0</span></div>
+<button class="skyBtn" id="gearBtn" aria-label="Camera settings" aria-controls="camPanel" aria-expanded="false">⚙️</button>
+<div id="camPanel" role="dialog" aria-label="Camera settings" hidden>
+  <h2>Camera <button id="camClose" aria-label="Close">✕</button></h2>
+  <label>View</label>
+  <div class="modes" id="camModes"></div>
+  <label for="cSens">Look speed <span id="vSens"></span></label><input id="cSens" type="range" min="0.2" max="3" step="0.1">
+  <label for="cDist">Distance <span id="vDist"></span></label><input id="cDist" type="range" min="0.5" max="2.5" step="0.05">
+  <label for="cHgt">Height <span id="vHgt"></span></label><input id="cHgt" type="range" min="0.3" max="2.5" step="0.05">
+  <label for="cFov">Viewing area <span id="vFov"></span></label><input id="cFov" type="range" min="35" max="90" step="1">
+  <div class="tog"><span>Invert up / down</span><input id="cInv" type="checkbox"></div>
+  <div class="tog"><span>Camera swings back behind</span><input id="cAuto" type="checkbox"></div>
+  <button id="camReset">Reset camera</button>
+</div>
+<div class="top"><span class="badge">Mora Tellez Family Learning Game</span><div class="cast" id="cast" role="group" aria-label="Choose a character"></div><div class="row"><span class="next" id="next"></span><span class="berries" id="berries">🫐 0</span></div><span class="hint" id="hint">Pick a character, then tap a glowing letter</span></div>
 <div class="stick" id="stick" aria-label="Joystick: drag to move"><div class="knob" id="knob"></div><span class="lbl">Move</span></div>
 <div class="stick cam" id="camStick" aria-label="Joystick: drag to look around"><div class="knob" id="camKnob"></div><span class="lbl">Look</span></div>
 <div class="bar">
-  <button id="jumpBtn">Jump ⤴</button>
+  <button id="jumpBtn">⤴ Jump</button>
   <button id="flyBtn" aria-pressed="false">Fly 🕊</button>
   <button id="goBtn">Next ▶</button>
   <button id="followBtn">🎥 Above</button>
-  <a href="hill-house.html">Hill House →</a>
+  <a href="hill-house.html" aria-label="Go to the Hill House">🏠</a>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -62,14 +99,14 @@ canvas{display:block;touch-action:none}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/environments/RoomEnvironment.js"></script>
 <script>
 {
-const BABY_FILE = 'models/mictecacihuatl.glb'; // the baby model (Mictecacihuatl.glb)
+const BABY_FILE = 'models/Mictecacihuatl.glb'; // the baby model (Mictecacihuatl.glb)
 const W = () => innerWidth, H = () => innerHeight;
 const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
 const rnd = n => Math.floor(Math.random() * n);
 
 // ---------- renderer, scene, camera ----------
 const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
 renderer.setSize(W(), H());
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputEncoding = THREE.sRGBEncoding;
@@ -104,7 +141,7 @@ scene.add(sun, sun.target);
 const DAY_LENGTH = 240;                 // seconds for a full day + night
 let dayClock = 0.30;                    // 0 = sunrise, 0.25 = noon, 0.5 = sunset, 0.75 = midnight
 const moonLight = new THREE.DirectionalLight(0x9db8ff, 0); scene.add(moonLight, moonLight.target);
-const SKY = { day: new THREE.Color(0xbfe6ff), dusk: new THREE.Color(0xffa36b), night: new THREE.Color(0x0b1233) };
+const SKY = { day: new THREE.Color(0xa9dcff), dusk: new THREE.Color(0xffa36b), night: new THREE.Color(0x0b1233) };
 const skyCol = new THREE.Color();
 // stars
 const starGeo = new THREE.BufferGeometry(), starPos = [];
@@ -112,6 +149,62 @@ for (let i = 0; i < 700; i++) { const u = Math.random() * 2 - 1, a = Math.random
 starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPos, 3));
 const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 1.3, sizeAttenuation: false, transparent: true, opacity: 0, depthWrite: false, fog: false }));
 scene.add(stars);
+// the 13 constellations of the zodiac (with Ophiuchus) circle the night sky
+const ZODIAC = [
+  ['Aries ♈', [[0,0],[1.5,0.6],[2.3,1.1],[2.6,1.5]], [[0,1],[1,2],[2,3]]],
+  ['Taurus ♉', [[0,0],[0.8,0.5],[1.5,0.9],[2.8,2],[0.8,-0.2],[1.6,-0.6],[3,-0.9],[-1,-0.8]], [[0,1],[1,2],[2,3],[0,4],[4,5],[5,6],[0,7]]],
+  ['Gemini ♊', [[0,3],[0,1.8],[-0.2,0.6],[-0.4,-0.6],[1.2,3.2],[1.3,1.9],[1.4,0.7],[1.6,-0.5],[0.6,1.9]], [[0,1],[1,2],[2,3],[4,5],[5,6],[6,7],[1,8],[8,5]]],
+  ['Cancer ♋', [[0,0],[0,1],[-0.9,1.8],[0.9,1.9],[0,-1.2]], [[0,1],[1,2],[1,3],[0,4]]],
+  ['Leo ♌', [[0,0],[0.3,1],[-0.2,1.9],[0.4,2.6],[1.1,2.4],[2.8,1.3],[3.6,0.3],[2.6,0.2]], [[0,1],[1,2],[2,3],[3,4],[1,5],[5,6],[6,7],[7,0]]],
+  ['Virgo ♍', [[0,0],[1,0.6],[2,0.4],[2.8,1.2],[3.6,0.6],[1.2,-0.8],[2.2,-1.4],[3.4,-1.2]], [[0,1],[1,2],[2,3],[3,4],[1,5],[2,6],[6,7]]],
+  ['Libra ♎', [[0,0],[1.2,0.8],[2.2,0],[1.4,-1],[0.4,-1.6],[2.4,-1.4]], [[0,1],[1,2],[2,3],[3,0],[0,4],[2,5]]],
+  ['Scorpius ♏', [[-0.5,2.3],[0.1,2.5],[0.6,2.2],[0.1,1.5],[0.2,0.6],[0.5,-0.3],[1,-1.1],[1.8,-1.6],[2.6,-1.4],[3,-0.8],[2.7,-0.3]], [[0,3],[1,3],[2,3],[3,4],[4,5],[5,6],[6,7],[7,8],[8,9],[9,10]]],
+  ['Ophiuchus ⛎', [[0,0],[1.2,1.8],[2.4,0.2],[2.2,-1.8],[0.2,-1.6],[1.2,2.6]], [[0,1],[1,2],[2,3],[3,4],[4,0],[1,5]]],
+  ['Sagittarius ♐', [[0,0],[1,0.1],[1.9,0.6],[1.3,1.3],[0.4,1],[2.6,1.1],[2.9,0.2],[-0.8,0.6],[-0.4,-0.6]], [[0,1],[1,2],[2,3],[3,4],[4,0],[2,5],[5,6],[6,1],[4,7],[0,8]]],
+  ['Capricornus ♑', [[0,0],[1,-1.2],[2.4,-1.4],[3.4,-0.6],[3.6,0.4],[1.8,-0.3]], [[0,1],[1,2],[2,3],[3,4],[4,5],[5,0]]],
+  ['Aquarius ♒', [[0,0],[1,0.4],[2,0.2],[2.6,0.9],[3.2,0.4],[1.6,-0.8],[1.2,-1.8],[2.4,-1.6]], [[0,1],[1,2],[2,3],[3,4],[2,5],[5,6],[5,7]]],
+  ['Pisces ♓', [[0,2.6],[-0.3,1.6],[0.3,0.6],[1,0],[2,0.3],[3,0.5],[3.6,0.9],[3.9,0.5],[3.5,0.2],[0.6,3],[-0.2,3.1]], [[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,7],[7,8],[8,5],[0,9],[0,10]]]
+];
+function glowDot() { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); const g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, '#fff'); g.addColorStop(0.25, 'rgba(255,250,230,.95)'); g.addColorStop(0.5, 'rgba(190,210,255,.35)'); g.addColorStop(1, 'rgba(160,190,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); }
+function skyLabel(text) { const c = document.createElement('canvas'); c.width = 512; c.height = 96; const x = c.getContext('2d');
+  x.font = '600 52px ui-rounded, system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.shadowColor = '#7fb6ff'; x.shadowBlur = 18; x.fillStyle = '#e9f1ff'; x.fillText(text, 256, 48);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, fog: false, opacity: 0 })); sp.scale.set(20, 3.75, 1); return sp; }
+const constellations = new THREE.Group(); scene.add(constellations);
+const conStarMat = new THREE.PointsMaterial({ map: glowDot(), size: 9, sizeAttenuation: false, transparent: true, opacity: 0, depthWrite: false, fog: false, blending: THREE.AdditiveBlending });
+const conLineMat = new THREE.LineBasicMaterial({ color: 0x9fc4ff, transparent: true, opacity: 0, depthWrite: false, fog: false });
+const conLabels = [];
+ZODIAC.forEach(([name, pts, lines], i) => {
+  const g = new THREE.Group(), az = i / ZODIAC.length * Math.PI * 2, el = (i % 2 ? 0.62 : 0.38), R = 130, k = 5.4;
+  g.position.set(Math.sin(az) * Math.cos(el) * R, Math.sin(el) * R, Math.cos(az) * Math.cos(el) * R); g.lookAt(0, 0, 0);
+  const cx = pts.reduce((s, p) => s + p[0], 0) / pts.length, cy = pts.reduce((s, p) => s + p[1], 0) / pts.length;
+  const P = pts.map(([x, y]) => new THREE.Vector3(-(x - cx) * k, (y - cy) * k, 0));
+  g.add(new THREE.Points(new THREE.BufferGeometry().setFromPoints(P), conStarMat));
+  g.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(lines.flatMap(([a, b]) => [P[a], P[b]])), conLineMat));
+  const lb = skyLabel(name); lb.position.set(0, -Math.max(...P.map(p => -p.y)) - 4, 0); g.add(lb); conLabels.push(lb);
+  constellations.add(g);
+});
+// by day the sky is full of diamonds flashing back the sunlight
+const DIAMONDS = 1400, dGeo = new THREE.BufferGeometry(), dPos = [], dPhase = [], dSpeed = [], dSize = [], dHue = [];
+for (let i = 0; i < DIAMONDS; i++) { const u = 0.08 + Math.random() * 0.92, a = Math.random() * 6.28, r = Math.sqrt(1 - u * u);
+  dPos.push(Math.cos(a) * r * 135, u * 135 + 2, Math.sin(a) * r * 135); dPhase.push(Math.random() * 6.28); dSpeed.push(0.6 + Math.random() * 1.8); dSize.push(9 + Math.random() * 20); dHue.push(Math.random()); }
+dGeo.setAttribute('position', new THREE.Float32BufferAttribute(dPos, 3)); dGeo.setAttribute('phase', new THREE.Float32BufferAttribute(dPhase, 1));
+dGeo.setAttribute('speed', new THREE.Float32BufferAttribute(dSpeed, 1)); dGeo.setAttribute('dsize', new THREE.Float32BufferAttribute(dSize, 1)); dGeo.setAttribute('hue', new THREE.Float32BufferAttribute(dHue, 1));
+const diamondMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { time: { value: 0 }, amt: { value: 1 }, pr: { value: 1 } },
+  vertexShader: `attribute float phase, speed, dsize, hue; uniform float time, pr; varying float vF, vHue;
+    void main(){ float f = pow(max(0.0, sin(time * speed + phase)), 6.0); vF = f; vHue = hue;
+      gl_PointSize = dsize * pr * (0.6 + 0.8 * f); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: `uniform float amt; varying float vF, vHue;
+    void main(){ vec2 p = gl_PointCoord * 2.0 - 1.0; float d = abs(p.x) * 1.25 + abs(p.y);
+      float body = 1.0 - smoothstep(0.55, 0.62, d);                                  // the diamond itself
+      float rim = smoothstep(0.4, 0.55, d) * body;                                     // a crisp blue edge so it shows on the bright sky
+      float facet = step(0.0, p.x * p.y) * 0.18;                                      // two facets catch more light
+      float flare = (max(0.0, 1.0 - abs(p.y) * 14.0) + max(0.0, 1.0 - abs(p.x) * 14.0)) * (1.0 - length(p)) * vF * 1.6;
+      vec3 tint = 0.5 + 0.5 * cos(6.2832 * (vHue + vec3(0.0, 0.33, 0.67)));
+      vec3 col = mix(vec3(0.62, 0.86, 1.0), vec3(1.0), 0.55 + facet + vF * 0.45) + tint * 0.18 * vF; col = mix(col, vec3(0.25, 0.5, 0.95), rim * 0.7);
+      float a = max(body * (0.75 + 0.25 * vF), flare) * amt; if (a < 0.01) discard;
+      gl_FragColor = vec4(col + flare * 0.4, a); }` });
+const diamonds = new THREE.Points(dGeo, diamondMat); diamonds.frustumCulled = false; scene.add(diamonds);
 // a glowing sun and moon in the sky
 function discTex(inner, outer) { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, inner); g.addColorStop(0.35, inner); g.addColorStop(0.5, outer); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); }
 const sunDisc = new THREE.Sprite(new THREE.SpriteMaterial({ map: discTex('#fffbe6', 'rgba(255,214,120,.5)'), fog: false, depthWrite: false, transparent: true }));
@@ -150,7 +243,12 @@ function updateSky(dt, ap) {
     scene.traverse(o => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; ms.forEach(m => { if (m.isMeshStandardMaterial) { if (m.userData.env === undefined) m.userData.env = m.envMapIntensity; m.envMapIntensity = m.userData.env * k; } }); });
   }
   oceanMat.uniforms.light.value = 0.22 + 0.78 * day;
-  stars.position.set(ap.x, 0, ap.z); stars.material.opacity = Math.max(0, nightAmt - 0.15);
+  stars.position.set(ap.x, 0, ap.z); stars.material.opacity = Math.max(0, nightAmt - 0.15) * 0.7;
+  constellations.position.set(ap.x, 0, ap.z); constellations.rotation.y = dayClock * Math.PI * 2 * 0.5;
+  const cn = Math.max(0, Math.min(1, (nightAmt - 0.25) / 0.5));
+  conStarMat.opacity = cn; conLineMat.opacity = cn * 0.45; conLabels.forEach(l => l.material.opacity = cn * 0.85);
+  diamonds.position.set(ap.x, 0, ap.z); diamondMat.uniforms.time.value = clock.elapsedTime; diamondMat.uniforms.amt.value = Math.max(0, 1 - nightAmt * 1.6);
+  diamondMat.uniforms.pr.value = renderer.getPixelRatio(); diamonds.visible = diamondMat.uniforms.amt.value > 0.01;
   if (!fireflies && typeof spriteTex !== 'undefined') { fireflies = new THREE.Points(flyGeo, new THREE.PointsMaterial({ map: spriteTex, color: 0xd8ff6a, size: 0.16, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })); scene.add(fireflies); }
   if (fireflies) {
     fireflies.material.opacity = nightAmt * (0.6 + Math.sin(clock.elapsedTime * 3) * 0.3);
@@ -842,10 +940,10 @@ function reachLetter(it) {
     if (nextIdx >= ABC.length) setTimeout(() => { say('done', 'A, B, C, all the way to Z! Great job!'); sparkleAt(active.group.position, 70); }, 900);
   }
 }
-function sparkleAt(pos, n) {
+function sparkleAt(pos, n, hue) {
   for (let i = 0; i < n; i++) {
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: spriteTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    sp.material.color.setHSL(0.08 + Math.random() * 0.85, 0.9, 0.75); sp.scale.setScalar(0.05 + Math.random() * 0.06);
+    sp.material.color.setHSL(hue !== undefined ? hue + (Math.random() - 0.5) * 0.06 : 0.08 + Math.random() * 0.85, 0.9, 0.75); sp.scale.setScalar(0.05 + Math.random() * 0.06);
     sp.position.copy(pos).add(V().set(0, 0.8, 0));
     sp.userData = { v: V().set((Math.random() - 0.5) * 1.6, 0.4 + Math.random() * 1.3, (Math.random() - 0.5) * 1.6), life: 1.2 + Math.random() };
     scene.add(sp); burst.push(sp);
@@ -889,18 +987,84 @@ function readWord(st) {
 
 // ---------- the cast: everyone stays in the game, one is chosen to control ----------
 const babyChar = { name: 'Mictecacihuatl', color: '#ff8fb1', kind: 'crawl', group: baby, path: [], speed: 0, maxSpeed: 0.65, slot: V().set(0, 0, -1.05) };
+// ---------- Dad's extra-long white tank top, made from his own torso so it moves with him ----------
+function addTankTop(model) {
+  let body = null; model.traverse(m => { if (!body && m.isSkinnedMesh) body = m; });
+  if (!body) return;
+  const g = body.geometry, P = g.attributes.position, N = g.attributes.normal, SI = g.attributes.skinIndex, SW = g.attributes.skinWeight;
+  const GC = ['getX', 'getY', 'getZ', 'getW'], comp = (A, i, k) => A[GC[k]](i);
+  const bones = body.skeleton.bones, bi = n => bones.findIndex(b => b.name === n);
+  const pelvis = bi('Pelvis'), head = bi('Head');
+  const armB = new Set(bones.map((b, i) => /(Upperarm|Forearm|Hand|Pinky|Ring|Mid|Index|Thumb|Elbow)/.test(b.name) ? i : -1).filter(i => i >= 0));
+  const clav = new Set(['L_Clavicle', 'R_Clavicle'].map(bi));
+  const T = window.TANK || { off: 0.008, cz: -0.03, low: 0.44, top: 0.715, cx: -0.03, scoopF: 0.665, scoopB: 0.69, strap: 0.09, armY: 0.655, len: 0.15, flare: 1.15 };
+  const wOf = (i, set) => { let w = 0; for (let k = 0; k < 4; k++) if (set.has(comp(SI, i, k))) w += comp(SW, i, k); return w; };
+  const one = j => new Set([j]);
+  const inT = i => { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), dx = Math.abs(x - T.cx);
+    if (y < T.low || y > T.top) return false;
+    if (wOf(i, armB) > 0.6 || wOf(i, one(head)) > 0.4) return false;
+    if (wOf(i, clav) > 0.4 && (z < -0.14 || dx > 0.15)) return false;            // the wings
+    if (y > (z > 0 ? T.scoopF : T.scoopB) && dx < 0.05) return false;              // neckline
+    if (y > T.armY && dx > T.strap) return false;                                 // armholes, leaving straps
+    return true; };
+  const idx = g.index, map = new Map(), pos = [], nor = [], si = [], sw = [], ind = [];
+  const addV = i => { if (map.has(i)) return map.get(i); const k = pos.length / 3; map.set(i, k);
+    { // push outward: along the surface normal, or straight out from the body where the normal is unreliable
+      const rx = P.getX(i) - T.cx, rz = P.getZ(i) - (T.cz || -0.03), rl = Math.hypot(rx, rz) || 1;
+      let nx = N.getX(i), ny = N.getY(i), nz = N.getZ(i); if (nx * rx + nz * rz < 0.15 * rl) { nx = rx / rl; ny = 0; nz = rz / rl; }
+      pos.push(P.getX(i) + nx * T.off, P.getY(i) + ny * T.off, P.getZ(i) + nz * T.off); } nor.push(N.getX(i), N.getY(i), N.getZ(i));
+    for (let c = 0; c < 4; c++) { si.push(comp(SI, i, c)); sw.push(comp(SW, i, c)); } return k; };
+  for (let t = 0; t < idx.count; t += 3) { const a = idx.getX(t), b = idx.getX(t + 1), c = idx.getX(t + 2); if (inT(a) && inT(b) && inT(c)) ind.push(addV(a), addV(b), addV(c)); }
+  // the extra length: a soft tube hanging from the hips, a little flared
+  const ymin = T.low;
+  let cx = 0, cz = 0, m = 0; for (let k = 0; k < pos.length; k += 3) if (pos[k + 1] < ymin + 0.035) { cx += pos[k]; cz += pos[k + 2]; m++; } cx /= m; cz /= m;
+  const S = 40, rad = new Array(S).fill(0);
+  for (let k = 0; k < pos.length; k += 3) if (pos[k + 1] < ymin + 0.035) { const dx = pos[k] - cx, dz = pos[k + 2] - cz, a = (Math.atan2(dz, dx) + Math.PI) / (2 * Math.PI) * S | 0; rad[a % S] = Math.max(rad[a % S], Math.hypot(dx, dz)); }
+  for (let r = 0; r < 3; r++) for (let a = 0; a < S; a++) if (!rad[a]) rad[a] = Math.max(rad[(a + S - 1) % S], rad[(a + 1) % S]);
+  const rings = [[ymin + 0.03, 1.0], [ymin - T.len * 0.5, (1 + T.flare) / 2], [ymin - T.len, T.flare]], base = pos.length / 3;
+  rings.forEach(([y, f]) => { for (let a = 0; a <= S; a++) { const th = a / S * 2 * Math.PI - Math.PI, r = rad[a % S] * f + T.off * 1.5;
+    pos.push(cx + Math.cos(th) * r, y, cz + Math.sin(th) * r); nor.push(Math.cos(th), 0, Math.sin(th)); si.push(pelvis, 0, 0, 0); sw.push(1, 0, 0, 0); } });
+  for (let r = 0; r < 2; r++) for (let a = 0; a < S; a++) { const p = base + r * (S + 1) + a, q = p + S + 1; ind.push(p, q, p + 1, p + 1, q, q + 1); }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4)); geo.setIndex(ind);
+  geo.computeVertexNormals();
+  const shirt = new THREE.SkinnedMesh(geo, new THREE.MeshStandardMaterial({ color: 0xf6f6f1, roughness: 0.88, side: THREE.DoubleSide }));
+  shirt.castShadow = true; shirt.frustumCulled = false; shirt.name = 'tank_top';
+  body.parent.add(shirt); shirt.position.copy(body.position); shirt.quaternion.copy(body.quaternion); shirt.scale.copy(body.scale);
+  shirt.bind(body.skeleton, body.bindMatrix);
+}
+// Dad's armour skin: stand him on the ground and put his sabers and sun back in his hands and over his head
+const DAD_PROPS = new Promise(res => new THREE.GLTFLoader().load('models/dad_props.glb', g => res(g.scene), undefined, () => res(null)));
+function prepDad(model) {
+  const bone = n => { let b = null; model.traverse(o => { if (!b && o.isBone && o.name === n) b = o; }); return b; };
+  model.traverse(o => { if (o.isMesh && !o.isSkinnedMesh) o.visible = false; });   // the loose sabers and sun in this file
+  model.updateMatrixWorld(true);
+  const lf = bone('L_Foot'), rf = bone('R_Foot'), pn = model.children[0];
+  if (lf && rf && pn) { const fy = (lf.getWorldPosition(V()).y + rf.getWorldPosition(V()).y) / 2; pn.position.y += (0.124 - fy) / model.scale.y; model.updateMatrixWorld(true); }
+  const f = 1.75 * (2.46 / 1.972) / model.scale.x;   // same size in the world as on his first model
+  DAD_PROPS.then(props => { if (!props) return;
+    [['SunDisc', 'Head']].forEach(([p, b]) => {
+      const src = props.getObjectByName(p), host = bone(b); if (!src || !host) return;
+      const m = src.clone(); m.position.multiplyScalar(f); m.scale.multiplyScalar(f); m.castShadow = true; m.frustumCulled = false; host.add(m);
+    }); });
+}
 function makeWalker(o) {
   const c = Object.assign({ kind: 'walk', group: new THREE.Group(), path: [], speed: 0, maxSpeed: 0.72, busy: false, ready: false }, o);
   c.group.position.copy(o.start); scene.add(c.group);
   new THREE.GLTFLoader().load(o.file, gltf => {
     const model = gltf.scene;
-    const size = new THREE.Box3().setFromObject(model).getSize(V());
+    // measure the body only (not wings, swords or a sun overhead) so heights compare fairly
+    let body = null; if (o.bodyRe) model.traverse(m => { if (!body && m.isMesh && o.bodyRe.test(m.name)) body = m; });
+    const size = new THREE.Box3().setFromObject(body || model).getSize(V());
     model.scale.setScalar(o.height / size.y);
+    if (o.prep) try { o.prep(model); } catch (e) { console.warn('prep', e); }
     model.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; } });
     c.group.add(model); c.model = model;
+    if (o.outfit) try { o.outfit(model); } catch (e) { console.warn('outfit', e); }
     // keep moves in place: drop sideways and forward drift from the hips track
     gltf.animations.forEach(clip => clip.tracks.forEach(tr => {
-      if (/Hips\.position$/.test(tr.name)) { const v = tr.values, x0 = v[0], z0 = v[2]; for (let i = 0; i < v.length; i += 3) { v[i] = x0; v[i + 2] = z0; } }
+      if (/(Hips|BoneRoot)\.position$/.test(tr.name)) { const v = tr.values, x0 = v[0], z0 = v[2]; for (let i = 0; i < v.length; i += 3) { v[i] = x0; v[i + 2] = z0; } }
     }));
     const mix = new THREE.AnimationMixer(model);
     const find = re => re && gltf.animations.find(a => re.test(a.name));
@@ -911,16 +1075,34 @@ function makeWalker(o) {
     c.walk.play(); if (!c.walkIsRun) c.run.play();
     const sp = find(o.specialRe);
     if (sp) { c.special = mix.clipAction(sp); c.special.setLoop(THREE.LoopOnce, 1); c.special.clampWhenFinished = false; }
-    mix.addEventListener('finished', e => { if (e.action === c.special) { c.special.stop(); c.busy = false; } });
+    // extra moves (Dad): a second surprise move and a real flying animation
+    const sp2 = find(o.special2Re);
+    if (sp2) { c.special2 = mix.clipAction(sp2); c.special2.setLoop(THREE.LoopOnce, 1); }
+    const fl = find(o.flyRe);
+    if (fl) { c.fly = mix.clipAction(fl); c.fly.play(); c.fly.setEffectiveWeight(0); }
+    mix.addEventListener('finished', e => { if (e.action === c.special || e.action === c.special2) { e.action.stop(); c.busy = false; } });
     c.mix = mix; c.ready = true;
   }, undefined, () => {});
   return c;
 }
-const quetz = makeWalker({ name: 'Quetzalcoatl', color: '#ffc53d', file: 'models/quetzalcoatl.glb', height: 1.15,
-  walkRe: /walk/i, runRe: /run/i, start: V().set(0.7, 0, -0.9), slot: V().set(0.6, 0, -0.8), action: 'dash' });
-const tupac = makeWalker({ name: 'Tupac', color: '#4cc9f0', file: 'models/tupac.glb', height: 1.2,
-  walkRe: null, runRe: /^run$/i, specialRe: /pitch/i, start: V().set(-0.7, 0, -1.1), slot: V().set(-0.6, 0, -0.8), action: 'pitch' });
-const cast = [babyChar, quetz, tupac];
+const DAD_FILE = 'models/Dad.glb'; // Dad's armour skin (2Dad - Anthony_Mora_sabers.glb)  // Anthony_Mora_sabers.glb
+const quetz = makeWalker({ name: 'Quetzalcoatl', color: '#ffc53d', file: 'models/Quetzalcoatl.glb', height: 1.15,
+  walkRe: /walk/i, runRe: /run/i, start: V().set(0.7, 0, -0.9), slot: V().set(0.6, 0, -0.8), action: 'dash', wingsWanted: true, wingPal: 'dad' });
+const tupac = makeWalker({ name: 'Tupac', color: '#4cc9f0', file: 'models/Tupac.glb', height: 1.2,
+  walkRe: null, runRe: /^run$/i, specialRe: /pitch/i, start: V().set(-0.7, 0, -1.1), slot: V().set(-0.6, 0, -0.8), action: 'pitch', wingsWanted: true, wingPal: 'dad' });
+const dad = makeWalker({ name: 'Dad', color: '#ff7b00', file: DAD_FILE, height: 2.155, prep: prepDad, maxSpeed: 0.8,   // his wings and sun make the model taller than his body
+  walkRe: /^walk$/i, runRe: /^run$/i, flyRe: /fly_forward/i, specialRe: /power_up/i, special2Re: /raise_hand_to_sun/i,
+  start: V().set(-0.6, 0, -1.9), slot: V().set(-0.6, 0, -1.9), action: 'power' });
+const mom = makeWalker({ name: 'Mom', color: '#ff4fa3', file: 'models/Leticia.glb', height: 1.7, maxSpeed: 0.78,  // Leticia.glb
+  walkRe: /^walk$/i, runRe: /^run$/i, specialRe: /heart/i, special2Re: /call/i,
+  start: V().set(0.6, 0, -1.9), slot: V().set(0.6, 0, -1.9), action: 'power', wingsWanted: true, wingPal: 'dad' });
+const alex = makeWalker({ name: 'Alex', color: '#5dd36b', file: 'models/Alex.glb', height: 1.4, maxSpeed: 0.75,  // Alex.glb
+  walkRe: /^walk$/i, runRe: /^walk$/i, specialRe: /press/i, special2Re: /swagger/i,
+  start: V().set(1.3, 0, -1.2), slot: V().set(1.2, 0, -1.2), action: 'power', wingsWanted: true, wingPal: 'dad' });
+const ryder = makeWalker({ name: 'Ryder', color: '#9b6bff', file: 'models/Ryder.glb', height: 1.55, maxSpeed: 0.75,  // Ryder.glb
+  walkRe: /^walk$/i, runRe: /^run$/i, specialRe: /swagger/i,
+  start: V().set(-1.3, 0, -1.2), slot: V().set(-1.2, 0, -1.2), action: 'power', wingsWanted: true, wingPal: 'ryder' });
+const cast = [babyChar, quetz, tupac, alex, ryder, dad, mom];
 let active = babyChar;
 const castEl = document.getElementById('cast');
 castEl.innerHTML = cast.map((c, i) => `<button data-i="${i}" aria-pressed="${c === active}"><i style="--c:${c.color}"></i>${c.name}</button>`).join('');
@@ -931,7 +1113,7 @@ function select(c) {
   if (camMode === 'above') { /* keep the overhead view */ } else camYaw = c.group.rotation.y;
   castEl.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', cast[+b.dataset.i] === c));
   showNext();
-  const h = document.getElementById('hint'); h.textContent = `${c.name}: tap a letter or word to go there · tap ${c.kind === 'crawl' ? 'her' : 'him'} for a surprise`; h.style.opacity = 1;
+  const h = document.getElementById('hint'); h.textContent = `${c.name}: tap a letter or word to go there · tap ${c.kind === 'crawl' || c.name === 'Mom' ? 'her' : 'him'} for a surprise`; h.style.opacity = 1;
   clearTimeout(select.t); select.t = setTimeout(() => { h.style.opacity = 0; }, 3500);
   sparkleAt(c.group.position.clone().add(V().set(0, -0.4, 0)), 14);
 }
@@ -940,6 +1122,15 @@ function specialMove(c) {
   if (!c.ready || c.busy) return;
   c.path = [];
   if (c.action === 'pitch' && c.special) { c.busy = true; c.special.reset().play(); sparkleAt(c.group.position, 10); return; }
+  if (c.action === 'power') {
+    c.flip = !c.flip;
+    const a = (c.flip || !c.special2) ? c.special : c.special2;
+    if (!a) return;
+    c.busy = true; a.reset().play();
+    sparkleAt(c.group.position.clone().add(V().set(0, 0.4, 0)), 30, c === mom ? 0.92 : undefined);
+    if (a === c.special) setTimeout(() => sparkleAt(c.group.position.clone().add(V().set(0, 0.8, 0)), 40), 700);
+    return;
+  }
   if (c.action === 'dash') { // a super-fast lap around everyone
     const ctr = c.group.position.clone(), pts = [];
     for (let k = 1; k <= 12; k++) { const a = c.group.rotation.y + k / 12 * Math.PI * 2; pts.push(constrain(ctr.clone().add(V().set(Math.sin(a) * 0.9, 0, Math.cos(a) * 0.9))).q); }
@@ -966,10 +1157,10 @@ function physics(c, dt) {
   }
   // jumping
   c.jumpY = c.jumpY || 0; c.vy = c.vy || 0;
-  if (c.jumpY > 0 || c.vy > 0) { c.vy -= 9.5 * dt; c.jumpY = Math.max(0, c.jumpY + c.vy * dt); if (c.jumpY === 0) { c.vy = 0; if (c.swimming) { addRipple(c.group.position.x, c.group.position.z, 2.2); sparkleAt(c.group.position, 6); } } }
+  if (c.jumpY > 0 || c.vy > 0) { c.vy -= 9.5 * dt; c.jumpY = Math.max(0, c.jumpY + c.vy * dt); if (c.dive) { c.group.position.x += c.dive.x * dt; c.group.position.z += c.dive.z * dt; } if (c.jumpY === 0) { c.vy = 0; c.dive = null; if (c.swimming) { addRipple(c.group.position.x, c.group.position.z, 2.2); sparkleAt(c.group.position, 6); } } }
   // flying: everyone rises together and can soar anywhere, over the island and the sea
   c.flying = flying;
-  const flyTarget = flying ? 3.0 + (cast.indexOf(c) * 0.35) : 0;
+  const flyTarget = flying ? 2.6 + (cast.indexOf(c) % 3) * 0.25 : 0;
   c.flyY = (c.flyY || 0) + (flyTarget - (c.flyY || 0)) * Math.min(1, dt * (flying ? 1.6 : 1.2));
   if (c.flyY < 0.02 && !flying) c.flyY = 0;
   if (c.flyY > 0.25) {
@@ -986,7 +1177,7 @@ function physics(c, dt) {
     if (c === active && !air) { const k = (SHORE - 0.2) / r; c.group.position.x *= k; c.group.position.z *= k; if (!c.toldJump) { c.toldJump = true; const h = document.getElementById('hint'); h.textContent = 'Tap Jump to dive into the ocean!'; h.style.opacity = 1; setTimeout(() => { h.style.opacity = 0; c.toldJump = false; }, 3500); } }
     else if (!air || r > SHORE + 0.3) { c.swimming = true; addRipple(c.group.position.x, c.group.position.z, 2.5); }
   } else if (c.swimming && r < SHORE - 0.6) c.swimming = false;
-  const sink = c.swimming ? (c.kind === 'crawl' ? -0.12 : -(c.height || 1.15) * 0.42) : 0;
+  const sink = c.swimming && !(c.jumpY > 0) ? (c.kind === 'crawl' ? -0.12 : -(c.height || 1.15) * 0.42) : 0;
   c.sinkY = (c.sinkY || 0) + (sink - (c.sinkY || 0)) * Math.min(1, dt * 5);
   c.group.position.y = c.sinkY + c.jumpY + (c.flyY || 0);
 }
@@ -1008,7 +1199,10 @@ function flyTrail(c) {
 function jump() {
   if (flying) return;
   const c = active; if ((c.jumpY || 0) > 0) return;
-  c.vy = c.swimming ? 3.2 : 3.6; c.jumpY = 0.001;
+  c.vy = c.swimming ? 4.4 : 3.6; c.jumpY = 0.001;
+  // at the water's edge, the jump becomes a dive out into the sea
+  const p = c.group.position, r = Math.hypot(p.x, p.z);
+  c.dive = !c.swimming && r > SHORE - 3 ? V().set(p.x / r, 0, p.z / r).multiplyScalar(2.6) : null;
   document.getElementById('hint').style.opacity = 0;
 }
 function moveChar(c, dt) {
@@ -1036,7 +1230,7 @@ function moveChar(c, dt) {
     // behind the leader normally; beside them when flying or in the close-up cameras, so nobody blocks the view
     const side = flying || camMode === 'behind' || camMode === 'eyes';
     const order = cast.filter(x => x !== active).indexOf(c);
-    const slot = side ? V().set(order === 0 ? 1.35 : -1.35, 0, -0.1) : c.slot;
+    const slot = side ? [V().set(1.35, 0, -0.1), V().set(-1.35, 0, -0.1), V().set(0.7, 0, -1.8), V().set(-0.7, 0, -1.8), V().set(0.7, 0, -2.7), V().set(-0.7, 0, -2.7)][order] : c.slot;
     const off = slot.clone().applyAxisAngle(V().set(0, 1, 0), active.group.rotation.y);
     const goal = constrain(active.group.position.clone().add(off)).q;
     const d = Math.hypot(goal.x - c.group.position.x, goal.z - c.group.position.z);
@@ -1047,9 +1241,112 @@ function moveChar(c, dt) {
   }
   physics(c, dt);
 }
+// ---------- feathered wings (Ryder): red coverts, green flight feathers; folded on the ground, flapping in the air ----------
+function featherGeo(len, w) {
+  const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.quadraticCurveTo(len * 0.45, w, len, 0); sh.quadraticCurveTo(len * 0.45, -w, 0, 0);
+  return new THREE.ShapeGeometry(sh, 6);
+}
+const RED_F = new THREE.MeshStandardMaterial({ color: 0xb3001b, roughness: 0.55, emissive: 0x2a0005, side: THREE.DoubleSide });
+const RED_F2 = new THREE.MeshStandardMaterial({ color: 0xe0142f, roughness: 0.55, emissive: 0x2a0005, side: THREE.DoubleSide });
+const GRN_F = new THREE.MeshStandardMaterial({ color: 0x0a7d31, roughness: 0.55, emissive: 0x001a08, side: THREE.DoubleSide });
+const GRN_F2 = new THREE.MeshStandardMaterial({ color: 0x15a845, roughness: 0.55, emissive: 0x001a08, side: THREE.DoubleSide });
+// wing colour sets: Ryder's red & green, and a green pair to match Dad's wings
+const fm = (c, e) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.55, emissive: e, side: THREE.DoubleSide });
+const WING_PALS = {
+  ryder: { pri: [GRN_F, GRN_F2], sec: [RED_F, RED_F2], cov: [RED_F2, RED_F], edge: 0x7a0a18 },
+  green: { pri: [fm(0x2f9e3a, 0x041a06), fm(0x55c84a, 0x041a06)], sec: [fm(0x46b84a, 0x041a06), fm(0x6fd65a, 0x041a06)], cov: [fm(0x8ee36a, 0x061f08), fm(0x5fcf55, 0x061f08)], edge: 0x1d6b2a }
+};
+function buildWing(pal = WING_PALS.ryder) {
+  const w = new THREE.Group();
+  // long green primaries fanning out at the tip
+  for (let k = 0; k < 8; k++) { const f = new THREE.Mesh(featherGeo(0.42 + k * 0.045, 0.07), pal.pri[k % 2]); f.position.set(0.42 + k * 0.07, 0.1 - k * 0.012, -0.004 * k); f.rotation.z = -1.55 + k * 0.17; f.castShadow = true; w.add(f); }
+  // red secondaries along the inner wing
+  for (let k = 0; k < 6; k++) { const f = new THREE.Mesh(featherGeo(0.4, 0.065), pal.sec[k % 2]); f.position.set(0.05 + k * 0.07, 0.05, 0.003 * k); f.rotation.z = -1.62; f.castShadow = true; w.add(f); }
+  // short red coverts on top
+  for (let k = 0; k < 7; k++) { const f = new THREE.Mesh(featherGeo(0.2, 0.05), pal.cov[k % 2]); f.position.set(0.04 + k * 0.1, 0.1, 0.02); f.rotation.z = -1.4; w.add(f); }
+  // the wing's leading edge
+  const arm = new THREE.Mesh(THREE.CapsuleGeometry ? new THREE.CapsuleGeometry(0.018, 0.85, 4, 8) : new THREE.CylinderGeometry(0.018, 0.018, 0.9, 8), new THREE.MeshStandardMaterial({ color: pal.edge, roughness: 0.6 }));
+  arm.rotation.z = Math.PI / 2 - 0.15; arm.position.set(0.45, 0.13, 0.02); w.add(arm);
+  return w;
+}
+// wings made from 3D models: Dad's own pair (cut out of his model) and Ryder's purple-and-gold pair
+const WING_SETS = {
+  dad:   { url: 'models/dad_wings.glb', size: h => 1.3 * h / 1.83, at: [0, 1.15 / 1.83, -0.17 / 1.83], gap: 0.06, recenter: false },
+  ryder: { url: 'models/ryder_wings.glb', size: h => 1.05 * h, at: [0, 0.6, -0.1], gap: 0.04, recenter: true }
+};
+Object.values(WING_SETS).forEach(set => new THREE.GLTFLoader().load(set.url, g => {
+  const parts = {};
+  g.scene.updateMatrixWorld(true);
+  g.scene.traverse(o => { if (o.isMesh) {
+    o.material.side = THREE.DoubleSide; o.castShadow = true;
+    const m = o.clone(); m.position.set(0, 0, 0); m.rotation.set(0, 0, 0); m.scale.set(1, 1, 1);
+    parts[/_L$/.test(o.name) ? 1 : -1] = m;
+  } });
+  set.parts = parts;
+}));
+function addModelWings(c, set) {
+  const h = c.height, sc = c.model.scale.x, k = set.size(h);
+  const root = new THREE.Group(); root.position.set(set.at[0] * h / sc, set.at[1] * h / sc, set.at[2] * h / sc); root.scale.setScalar(k / sc); c.model.add(root);
+  let spine = null; c.model.traverse(o => { if (!spine && o.isBone && /Spine2$/.test(o.name)) spine = o; });
+  if (spine) { c.model.updateMatrixWorld(true); spine.attach(root); }
+  c.wings = [1, -1].map(side => {
+    const pivot = new THREE.Group(); pivot.position.x = side * set.gap;
+    pivot.add(set.parts[side].clone()); root.add(pivot);
+    return { pivot, side, dad: true };
+  });
+}
+function addWings(c) {
+  if (WING_SETS[c.wingPal]) { const set = WING_SETS[c.wingPal]; if (!set.parts) return; addModelWings(c, set); c.wingOpen = 0; c.fb = fbBones(c); return; }
+  const h = c.height, sc = c.model.scale.x;
+  const root = new THREE.Group(); root.position.set(0, 0.76 * h / sc, -0.1 * h / sc); root.scale.setScalar((0.55 + 0.45 * h / 1.55) / sc); c.model.add(root);
+  // pin the wings to the upper back bone, so they ride with his body whatever pose he's in
+  let spine = null; c.model.traverse(o => { if (!spine && o.isBone && /Spine2$/.test(o.name)) spine = o; });
+  if (spine) { c.model.updateMatrixWorld(true); spine.attach(root); }
+  c.wings = [1, -1].map(side => {
+    const pivot = new THREE.Group(); pivot.position.x = side * 0.1;
+    const wing = buildWing(WING_PALS[c.wingPal || 'ryder']); wing.scale.x = side; pivot.add(wing); root.add(pivot);
+    return { pivot, side };
+  });
+  c.wingOpen = 0; c.fb = fbBones(c);
+}
+function fbBones(c) {
+  const g = n => { let b = null; c.model.traverse(o => { if (!b && o.isBone && o.name.replace(/[^A-Za-z]/g, '').endsWith(n)) b = o; }); return b; };
+  return { lA: g('LeftArm'), lF: g('LeftForeArm'), lH: g('LeftHand'), rA: g('RightArm'), rF: g('RightForeArm'), rH: g('RightHand'),
+           lU: g('LeftUpLeg'), lL: g('LeftLeg'), lFt: g('LeftFoot'), rU: g('RightUpLeg'), rL: g('RightLeg'), rFt: g('RightFoot'), hd: g('Head'), hdT: g('HeadTopEnd') };
+}
+// aim a bone along a direction given in the character's own frame (forward +z, up +y)
+function aimIn(c, bone, child, x, y, z) {
+  if (!bone || !child) return;
+  bone.updateWorldMatrix(true, false); child.updateWorldMatrix(false, false);
+  const cur = child.getWorldPosition(_a).sub(bone.getWorldPosition(_b)).normalize();
+  const want = V().set(x, y, z).normalize().applyQuaternion(c.group.getWorldQuaternion(_q3));
+  _q1.setFromUnitVectors(cur, want);
+  const wq = bone.getWorldQuaternion(_q2).premultiply(_q1);
+  bone.quaternion.copy(bone.parent.getWorldQuaternion(Q()).invert().multiply(wq));
+  bone.updateWorldMatrix(false, true);
+}
+function updateWings(c, dt) {
+  const air = c.flyY > 0.4, t = clock.elapsedTime;
+  c.wingOpen += ((air ? 1 : 0) - c.wingOpen) * Math.min(1, dt * 3);
+  const o = c.wingOpen, flap = Math.sin(t * (c.speed > 0.1 ? 7 : 4.5)) * 0.55 * o, idle = Math.sin(t * 1.6) * 0.04 * (1 - o);
+  c.wings.forEach(w => { w.pivot.rotation.y = w.side * (1.45 * (1 - o) + 0.12 * o + flap + idle); w.pivot.rotation.z = w.side * -0.6 * (1 - o); w.pivot.scale.setScalar(w.dad ? 0.8 + 0.2 * o : 0.62 + 0.38 * o); });
+  if (air) {
+    // a soaring pose: arms swept back along the body, legs straight back, head up
+    const b = c.fb, sw = Math.sin(t * 7) * 0.06;
+    aimIn(c, b.lA, b.lF, 0.45, -0.25, -1); aimIn(c, b.lF, b.lH, 0.35, -0.2 + sw, -1);
+    aimIn(c, b.rA, b.rF, -0.45, -0.25, -1); aimIn(c, b.rF, b.rH, -0.35, -0.2 - sw, -1);
+    aimIn(c, b.lU, b.lL, 0.1, -0.12, -1); aimIn(c, b.lL, b.lFt, 0.08, -0.05 + sw, -1);
+    aimIn(c, b.rU, b.rL, -0.1, -0.12, -1); aimIn(c, b.rL, b.rFt, -0.08, -0.05 - sw, -1);
+    aimIn(c, b.hd, b.hdT, 0, 0.75, 1);
+  }
+}
 function animateWalker(c, dt) {
   if (!c.ready) return;
-  const lean = c.flyY > 0.4 ? 1.3 : c.swimming ? 1.2 : 0;
+  if (c.wingsWanted && !c.wings) addWings(c);
+  const flyAnim = c.fly && c.flyY > 0.4;
+  const lean = flyAnim ? 0 : c.flyY > 0.4 ? 1.3 : c.swimming ? 1.2 : 0;
+  if (c.fly) c.fly.setEffectiveWeight(flyAnim ? 1 : 0);
+  if (flyAnim && !c.busy) { c.walk.setEffectiveWeight(0); if (!c.walkIsRun) c.run.setEffectiveWeight(0); c.mix.update(dt); return; }
   c.model.rotation.x += (lean - c.model.rotation.x) * Math.min(1, dt * 4);
   c.model.position.y += ((lean ? (c.height || 1.15) * 0.3 : 0) - c.model.position.y) * Math.min(1, dt * 4);
   if (c.busy) { c.mix.update(dt); return; }
@@ -1059,11 +1356,46 @@ function animateWalker(c, dt) {
   const rate = c.walkIsRun ? c.speed / 1.8 : (runW > 0.5 ? c.speed / 1.8 : c.speed / 0.82);
   c.mix.update(moving ? dt * Math.max(0.35, rate) : 0);
   if (!moving) { c.walk.time *= 0.85; c.run.time *= 0.85; c.mix.update(0); }
+  if (c.wings) { if (c.flyY > 0.4) { c.walk.time = 0; c.run.time = 0; c.mix.update(0); c.model.updateMatrixWorld(true); } updateWings(c, dt); }
+}
+// ---------- flying forms: each child turns into their own flying shape in the air ----------
+const FLY_FORMS = [
+  [babyChar, 'models/Death.glb', { size: 1.2, yaw: -Math.PI / 2, lift: 0.45 }]    // Death (Mictecacihuatl)
+];
+FLY_FORMS.forEach(([c, file, o]) => {
+  new THREE.GLTFLoader().load(file, gltf => {
+    const m = gltf.scene, box = new THREE.Box3().setFromObject(m), size = box.getSize(V()), ctr = box.getCenter(V());
+    const k = o.size / Math.max(size.x, size.y, size.z);
+    m.scale.setScalar(k); m.position.copy(ctr).multiplyScalar(-k);
+    m.traverse(x => { if (x.isMesh) { x.castShadow = true; x.frustumCulled = false; } });
+    const spin = new THREE.Group(); spin.rotation.y = o.yaw; spin.add(m);
+    const wrap = new THREE.Group(); wrap.position.y = o.lift; wrap.add(spin); wrap.visible = false;
+    c.group.add(wrap); c.flyWrap = wrap; c.flyLift = o.lift;
+  }, undefined, () => {});
+});
+function updateFlyForms(dt, t) {
+  cast.forEach((c, k) => {
+    const air = (c.flyY || 0) > 0.5;
+    const normal = c === babyChar ? (rig ? rig.holder : stand) : c.model;
+    if (!c.flyWrap) return;
+    if (air !== c.inForm) {
+      c.inForm = air; sparkleAt(c.group.position.clone().add(V().set(0, -0.3, 0)), 18);
+    }
+    c.flyWrap.visible = air; if (normal) normal.visible = !air;
+    if (air) {
+      // bank into turns and drift gently
+      const turn = Math.atan2(Math.sin(c.group.rotation.y - (c.lastYaw ?? c.group.rotation.y)), Math.cos(c.group.rotation.y - (c.lastYaw ?? c.group.rotation.y))) / Math.max(dt, 0.001);
+      c.flyWrap.rotation.z += (Math.max(-0.6, Math.min(0.6, -turn * 0.25)) - c.flyWrap.rotation.z) * Math.min(1, dt * 3);
+      c.flyWrap.rotation.x = Math.sin(t * 1.7 + k) * 0.06 + Math.min(0.25, c.speed * 0.15);
+      c.flyWrap.position.y = c.flyLift + Math.sin(t * 2.3 + k) * 0.05;
+    }
+    c.lastYaw = c.group.rotation.y;
+  });
 }
 // ---------- joysticks: left moves, right looks ----------
 const joy = { on: false, x: 0, y: 0, id: null }, look = { on: false, x: 0, y: 0, id: null };
 function makeStick(joy, elId, knobId) {
-  const el = document.getElementById(elId), knob = document.getElementById(knobId), R = 50;
+  const el = document.getElementById(elId), knob = document.getElementById(knobId), R = 34;
   const upd = e => {
     const r = el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
     let dx = e.clientX - cx, dy = e.clientY - cy; const m = Math.hypot(dx, dy);
@@ -1076,9 +1408,11 @@ function makeStick(joy, elId, knobId) {
   el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
 }
 makeStick(joy, 'stick', 'knob'); makeStick(look, 'camStick', 'camKnob');
-document.getElementById('jumpBtn').addEventListener('click', jump);
+// iPhone doesn't send taps on a second button while a thumb is on the joystick, so these fire on touch-down
+const press = (id, fn) => { const b = document.getElementById(id); b.addEventListener('pointerdown', e => { e.preventDefault(); fn(); }); b.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); fn(); } }); };
+press('jumpBtn', jump);
 document.getElementById('skyBtn').addEventListener('click', () => { dayClock = nightAmt > 0.5 ? 0.02 : 0.52; });
-document.getElementById('flyBtn').addEventListener('click', toggleFly);
+press('flyBtn', toggleFly);
 addEventListener('keydown', e => { if (e.code === 'Space') { e.preventDefault(); jump(); } });
 function joyDirection() {
   // push up = away from the camera, push right = camera's right
@@ -1144,7 +1478,29 @@ function setCam(mode) {
   }
   if (mode === 'free') controls.maxPolarAngle = Math.PI * 0.49;
 }
+// ---------- camera settings (kept on this phone between visits) ----------
+const CAM_DEFAULT = { sens: 1, dist: 1, hgt: 1, fov: 50, inv: false, auto: true };
+const CAM = Object.assign({}, CAM_DEFAULT);
+try { Object.assign(CAM, JSON.parse(localStorage.getItem('moraCam') || '{}')); } catch (e) {}
+function camSettingsUI() {
+  const $ = id => document.getElementById(id), panel = $('camPanel'), gear = $('gearBtn');
+  const fields = [['cSens', 'sens', 'vSens', v => v.toFixed(1) + '×'], ['cDist', 'dist', 'vDist', v => Math.round(v * 100) + '%'], ['cHgt', 'hgt', 'vHgt', v => Math.round(v * 100) + '%'], ['cFov', 'fov', 'vFov', v => Math.round(v) + '°']];
+  const save = () => { try { localStorage.setItem('moraCam', JSON.stringify(CAM)); } catch (e) {} };
+  const apply = () => { camera.fov = CAM.fov; camera.updateProjectionMatrix(); CAM.changed = 2; };
+  const show = () => { fields.forEach(([id, k, vid, f]) => { $(id).value = CAM[k]; $(vid).textContent = f(+CAM[k]); }); $('cInv').checked = CAM.inv; $('cAuto').checked = CAM.auto;
+    $('camModes').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === camMode)); };
+  CAM_MODES.forEach(([m, label]) => { const b = document.createElement('button'); b.dataset.m = m; b.textContent = label.replace('🎥 ', ''); b.onclick = () => { setCam(m); show(); }; $('camModes').append(b); });
+  fields.forEach(([id, k, vid, f]) => $(id).addEventListener('input', e => { CAM[k] = +e.target.value; $(vid).textContent = f(CAM[k]); apply(); save(); }));
+  $('cInv').onchange = e => { CAM.inv = e.target.checked; save(); };
+  $('cAuto').onchange = e => { CAM.auto = e.target.checked; save(); };
+  $('camReset').onclick = () => { Object.assign(CAM, CAM_DEFAULT); lookYaw = lookPitch = 0; apply(); save(); show(); };
+  const open = o => { panel.hidden = !o; gear.setAttribute('aria-expanded', o); if (o) show(); };
+  gear.onclick = () => open(panel.hidden); $('camClose').onclick = () => open(false);
+  ['pointerdown', 'touchstart', 'wheel'].forEach(ev => panel.addEventListener(ev, e => e.stopPropagation(), { passive: true }));
+  apply();
+}
 function updateCamera(dt) {
+  if (CAM.changed) CAM.changed = Math.max(0, CAM.changed - dt);
   const ap = active.group.position, crawl = active.kind === 'crawl';
   // show everyone again, except the one whose eyes we look through
   const hide = camMode === 'eyes' ? active : null;
@@ -1152,18 +1508,22 @@ function updateCamera(dt) {
   // right stick: orbit the overhead cameras, or turn your head in the close-up ones
   if ((camMode === 'above' || camMode === 'free') && look.on) {
     const off = camera.position.clone().sub(controls.target), sph = new THREE.Spherical().setFromVector3(off);
-    sph.theta -= look.x * dt * 1.8;
-    sph.phi = Math.max(0.2, Math.min(controls.maxPolarAngle, sph.phi + look.y * dt * 1.2));
+    sph.theta -= look.x * dt * 1.8 * CAM.sens;
+    sph.phi = Math.max(0.2, Math.min(controls.maxPolarAngle, sph.phi + look.y * dt * 1.2 * CAM.sens * (CAM.inv ? -1 : 1)));
     camera.position.copy(controls.target).add(V().setFromSpherical(sph));
   }
   if (camMode === 'behind' || camMode === 'eyes') {
-    if (look.on) { lookYaw = Math.max(-2.6, Math.min(2.6, lookYaw - look.x * dt * 2.0)); lookPitch = Math.max(-0.6, Math.min(0.7, lookPitch - look.y * dt * 1.4)); }
-    else { lookYaw *= 1 - Math.min(1, dt * 1.5); lookPitch *= 1 - Math.min(1, dt * 1.5); }
+    if (look.on) { lookYaw = Math.max(-3.1, Math.min(3.1, lookYaw - look.x * dt * 2.0 * CAM.sens)); lookPitch = Math.max(-0.6, Math.min(0.7, lookPitch - look.y * dt * 1.4 * CAM.sens * (CAM.inv ? -1 : 1))); }
+    else if (CAM.auto) { lookYaw *= 1 - Math.min(1, dt * 1.5); lookPitch *= 1 - Math.min(1, dt * 1.5); }
   }
   if (camMode === 'above') {
     const tgt = ap.clone(); tgt.y += crawl ? 0.3 : 0.6;
     const shift = tgt.sub(controls.target).multiplyScalar(Math.min(1, dt * 3));
     controls.target.add(shift); camera.position.add(shift);
+    // distance and height settings for the overhead view
+    { const off = camera.position.clone().sub(controls.target), sph = new THREE.Spherical().setFromVector3(off);
+      if (CAM.changed || look.on) { sph.radius += (5.6 * CAM.dist - sph.radius) * Math.min(1, dt * 4); if (CAM.changed) sph.phi += (Math.max(0.2, Math.min(controls.maxPolarAngle, 1.25 - 0.4 * CAM.hgt)) - sph.phi) * Math.min(1, dt * 4); }
+      camera.position.copy(controls.target).add(V().setFromSpherical(sph)); }
     controls.update(); return;
   }
   if (camMode === 'free') { controls.update(); return; }
@@ -1173,9 +1533,9 @@ function updateCamera(dt) {
   const yaw = camYaw + lookYaw, fx = Math.sin(yaw), fz = Math.cos(yaw);
   let want, lookAt;
   if (camMode === 'behind') {
-    const air = active.flyY > 0.4, back = air ? 3.4 : crawl ? 2.1 : 2.6, up = air ? 1.1 : crawl ? 1.0 : 1.55;
+    const hgt = active.height || 1.15, air = active.flyY > 0.4, back = ((air ? 3.4 : crawl ? 2.1 : 2.6) + (hgt - 1.15) * 1.2) * CAM.dist, up = ((air ? 1.1 : crawl ? 1.0 : 1.55) + (hgt - 1.15) * 0.9) * CAM.hgt;
     want = V().set(ap.x - fx * back, ap.y + up, ap.z - fz * back);
-    lookAt = V().set(ap.x + fx * 1.6, ap.y + (air ? 0.15 : crawl ? 0.35 : 0.75) + lookPitch * 2, ap.z + fz * 1.6);
+    lookAt = V().set(ap.x + fx * 1.6, ap.y + (air ? 0.15 : crawl ? 0.35 : 0.75) + (hgt - 1.15) * 0.6 + lookPitch * 2, ap.z + fz * 1.6);
   } else {
     const eye = crawl ? 0.42 + Math.sin(crawlT) * 0.015 : (active.height || 1.15) * 0.9;
     want = V().set(ap.x + fx * 0.12, ap.y + eye, ap.z + fz * 0.12);
@@ -1213,7 +1573,8 @@ function tick() {
   motes.material.opacity = 0.6 + Math.sin(t * 1.5) * 0.3;
 
   waterMat.uniforms.time.value = t;
-  animateWalker(quetz, dt); animateWalker(tupac, dt);
+  animateWalker(quetz, dt); animateWalker(tupac, dt); animateWalker(dad, dt); animateWalker(mom, dt); animateWalker(alex, dt); animateWalker(ryder, dt);
+  updateFlyForms(dt, t);
   splashes.forEach((sp, k) => { sp.material.opacity = 0.45 + Math.sin(t * 6 + k) * 0.2; sp.material.size = 0.1 + Math.sin(t * 9 + k * 2) * 0.03; });
   const near = o => { const d = camera.position.distanceTo(o.getWorldPosition(_a)); return Math.max(0, Math.min(1, (d - 0.9) / 1.2)); };
   letters.forEach((it, i) => {
@@ -1272,8 +1633,16 @@ function tick() {
   requestAnimationFrame(tick);
 }
 document.getElementById('loading').remove();
+camSettingsUI();
 tick();
-addEventListener('resize', () => { camera.aspect = W() / H(); camera.updateProjectionMatrix(); renderer.setSize(W(), H()); });
+const fit = () => { camera.aspect = W() / H(); camera.updateProjectionMatrix(); renderer.setSize(W(), H()); };
+addEventListener('resize', fit); addEventListener('orientationchange', () => setTimeout(fit, 250));
+if (window.visualViewport) visualViewport.addEventListener('resize', fit);
+// tips fade on their own so they never sit over the game
+{ const h = document.getElementById('hint'); let t = setTimeout(() => h.style.opacity = 0, 6000);
+  new MutationObserver(() => { clearTimeout(t); t = setTimeout(() => h.style.opacity = 0, 4000); }).observe(h, { childList: true, characterData: true, subtree: true }); }
+// iOS: stop pinch-zoom and double-tap zoom from grabbing the page
+['gesturestart', 'gesturechange'].forEach(ev => document.addEventListener(ev, e => e.preventDefault(), { passive: false }));
 }
 </script>
 </body>
